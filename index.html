@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수업 변경 신청</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --teal:#3dbbb1; --teal-ink:#1c7871; --teal-soft:#e4f6f4;
+  --ink:#1f2424; --sub:#555; --line:#dcdcdc; --bg:#f0f0f0; --card:#fff;
+  --red:#cf3b3b; --amber:#a86a00; --amber-soft:#fff4dc;
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color:var(--ink); background:var(--bg);
+}
+body{margin:0;line-height:1.55;font-size:16px;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+body.admin .wrap{max-width:1100px}
+
+.band{background:var(--teal);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 0 20px}
+.band .org{margin:0 0 4px;font-size:13px;opacity:.92}
+.band h1{margin:0;font-size:24px;line-height:1.3;font-weight:800;letter-spacing:-.02em}
+.period{margin:12px 0 0;font-size:14px;line-height:1.7}
+.pill{display:inline-block;margin-top:10px;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#fff;color:var(--teal-ink)}
+.pill.closed{background:rgba(0,0,0,.18);color:#fff}
+
+.card{background:var(--card);border-radius:14px;padding:18px;margin:16px 0}
+.field{display:block;font-size:14px;color:var(--sub);margin-bottom:12px}
+input[type=text],input[type=password],input[type=number],input[type=datetime-local],input[type=search],select,textarea{
+  width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);margin-top:4px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+.btn{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:#e3e3e3;color:var(--ink)}
+.btn.primary{background:var(--teal-ink);color:#fff}
+.btn.block{width:100%;padding:14px}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.danger{background:#fbe9e9;color:var(--red)}
+.btn:focus-visible,.tabs button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:var(--red);font-size:14px;min-height:1.3em;margin:8px 0 0}
+.notice{font-size:14px;color:var(--sub);background:#fff;border-radius:14px;padding:14px 16px;margin:16px 0}
+.demo{font-size:13px;color:var(--amber);background:var(--amber-soft);border-radius:10px;padding:10px 12px;margin:16px 0}
+
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:18px 0 6px}
+.who b{font-size:18px}
+.who span{font-size:14px;color:var(--sub)}
+.link{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--teal-ink);text-decoration:underline;cursor:pointer}
+
+.slot{background:#fff;border-radius:14px;margin:12px 0;overflow:hidden}
+.slot h2{font-size:17px;margin:0;padding:14px 16px 12px}
+.slot .cur{font-size:13px;color:var(--sub);padding:0 16px 10px;margin:0}
+.opt{position:relative;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid #eee;cursor:pointer}
+.opt.on{background:var(--teal-soft)}
+.opt.off{cursor:default}
+.opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.opt:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
+.opt:not(.full):not(.off):hover{filter:brightness(.97)}
+.opt .bar{position:absolute;left:46px;right:16px;bottom:7px;height:3px;background:#ececec;border-radius:2px;overflow:hidden}
+.opt .bar i{display:block;height:100%;background:var(--teal)}
+.opt.full .bar i{background:var(--red)}
+.vbtn{font:inherit;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;border:1.5px solid var(--teal-ink);background:#fff;color:var(--teal-ink);cursor:pointer;white-space:nowrap}
+.vbtn.on{background:var(--teal-ink);color:#fff}
+.vbtn:disabled{border-color:#ccc;color:#aaa;cursor:default}
+.vbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.vno{font-size:12px;color:#a0a0a0;white-space:nowrap}
+.vcount{font-weight:800;color:var(--teal-ink)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:528px;max-width:calc(100% - 32px);background:#1f2424;color:#fff;border-radius:12px;padding:13px 16px;font-size:15px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.toast.show{opacity:1}
+.toast.err{background:var(--red)}
+main.form{padding-bottom:90px}
+.opt.now{background:var(--teal-soft)}
+.opt.on.chg,.opt.xg.on.chg{background:#ffe4d6}
+.opt.chg input{accent-color:#d9531e}
+.opt.chg .ok{color:#c2410c}
+body.wide .wrap{max-width:1280px;padding:0 20px}
+.band.compact{padding:calc(14px + env(safe-area-inset-top,0px)) 0 14px}
+.band.compact .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.band.compact h1{font-size:22px}
+.band.compact .hr{text-align:right}
+.band.compact .period{margin:0;font-size:13px;line-height:1.6}
+.band.compact .pill{margin-top:6px}
+body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;margin:14px 0 2px}
+.hint{margin:0;font-size:13px;color:var(--sub)}
+.notice.slim{padding:10px 16px;margin:8px 0}
+.tabbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:16px;padding:10px 0 12px}
+.stabs{display:flex;gap:8px;flex:1}
+.stabs button{flex:1;max-width:220px;font:inherit;font-size:18px;font-weight:800;border:0;border-radius:12px;padding:14px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.25}
+.stabs button small{display:block;font-size:12px;font-weight:700;color:var(--teal-ink);margin-top:2px}
+.stabs button[aria-selected=true]{background:var(--teal-ink);color:#fff}
+.stabs button[aria-selected=true] small{color:#d7f3f0}
+.stabs button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.vinfo{font-size:15px;color:var(--sub);background:#fff;border-radius:12px;padding:12px 16px;max-width:46%}
+.summary{background:#fff;border-radius:14px;padding:12px 16px 14px;margin:10px 0 0}
+.fhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:14px;color:var(--sub)}
+.fhead > b{font-size:16px;color:var(--ink)}
+.fnote{flex:1;margin-left:14px;font-size:13px;color:var(--teal-ink);font-weight:700}
+.fcnt{white-space:nowrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.fin{background:var(--teal-soft);border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.35}
+.fin.chg{background:#ffe4d6}
+.fin .sub{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+.ftag{font-style:normal;font-size:11px;font-weight:800;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px;color:#fff}
+.ftag.c{background:#d9531e}
+.ftag.v{background:var(--teal-ink)}
+.wt{display:block;font-size:12px;font-weight:700;color:var(--amber);margin-top:2px}
+.fwait{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #eee}
+.fwait > b{font-size:14px;margin-right:8px}
+.chip{font-size:13px;border-radius:8px;padding:5px 10px}
+.chip.w{background:#fff1cc;color:#6b4a00}
+.chip b{font-weight:800;margin-right:2px}
+.wbtn{font:inherit;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;border:1.5px solid #b7791f;background:#fff;color:#8a5a00;cursor:pointer;white-space:nowrap}
+.wbtn.on{font-weight:800}
+.wbtn:disabled{border-color:#ccc;color:#aaa;cursor:default}
+.wbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.opt.full{cursor:default}
+.opt.full > span:nth-of-type(1){color:#777}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 16px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #cfd6d5;border-radius:12px;padding:11px 12px;background:#fff;min-height:72px;cursor:pointer}
+.tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.tile:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.tn{font-size:16px;font-weight:700;padding-right:26px;line-height:1.35}
+.ts{font-size:13px;color:var(--sub)}
+.tile.now{border:2px solid var(--teal);background:var(--teal-soft)}
+.tile.now .ts{color:var(--teal-ink);font-weight:700}
+.tile.chg{border:2px solid #d9531e;background:#ffe4d6}
+.tile.chg .ts{color:#c2410c;font-weight:800}
+.ck{position:absolute;top:8px;right:9px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.tile.chg .ck{background:#d9531e}
+.tile.full{background:#f4f4f4;border-color:#e2e2e2;cursor:default}
+.tile.full .tn{color:#9a9a9a}
+.tn .fullt{margin-left:8px;font-size:13px;color:var(--red);font-weight:700}
+.tile .wbtn{margin-top:4px}
+.tile.off{cursor:default}
+.tile.lock{opacity:.5}
+.xnote{float:right;font-weight:700;color:#8a5a00}
+.tiles .xhead{grid-column:1/-1;border:0;border-radius:8px;margin:4px 0 0;padding:6px 10px}
+.fin > b{display:flex;align-items:center;flex-wrap:wrap;gap:2px 3px;margin:1px 0 6px;white-space:nowrap}
+.fin > b .ftag{margin-left:2px;font-size:10px;padding:1px 4px}
+.fin.vid{box-shadow:inset 0 0 0 2px var(--teal-ink);background:#d3ece9}
+.fin.vid.chg{background:#ffe4d6}
+.vt{font:inherit;font-size:11px;font-weight:700;border:1.5px solid var(--teal-ink);color:var(--teal-ink);border-radius:999px;padding:2px 7px;white-space:nowrap;background:#fff;cursor:pointer;display:inline-block}
+.vt.on{background:var(--teal-ink);color:#fff}
+.vt:disabled,.vt.no{border-color:#ccc;color:#aaa;cursor:default}
+.vt.on:disabled{background:var(--teal-ink);border-color:var(--teal-ink);color:#fff;opacity:.6}
+.vt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.vlist{display:block;font-size:13px;color:var(--teal-ink);font-weight:700;margin-top:2px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}
+.cols.one{grid-template-columns:minmax(0,600px)}
+.cols .slot{margin:0}
+@media (max-width:760px){
+  .cols{grid-template-columns:1fr}
+  body.wide .who{grid-template-columns:1fr auto}
+  .hint{grid-column:1/-1;grid-row:2}
+  .tabbar{flex-wrap:wrap}
+  .stabs button{font-size:16px}
+}
+.xhead{margin:0;padding:9px 16px;font-size:13px;font-weight:700;color:var(--amber);background:#fdf0d5;border-top:1px solid #efd9a8}
+.opt.xg{background:#fff}
+.opt.xg .bar{background:#f1e4c6}
+.tag{font-style:normal;font-size:11px;font-weight:800;border:1px solid;border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:2px}
+.tag.live{color:var(--red)}
+.tag.cross{color:var(--amber)}
+.r{font-size:13px;white-space:nowrap;text-align:right}
+.left{color:var(--sub)}
+.fullt{color:var(--red);font-weight:700}
+.ok{color:var(--teal-ink);font-weight:800}
+.wait{color:var(--amber);font-weight:800}
+.dock{position:sticky;bottom:0;background:linear-gradient(rgba(240,240,240,0),var(--bg) 35%);padding:22px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+.dock p{margin:0 0 8px;font-size:13px;color:var(--sub);text-align:center}
+
+.result{list-style:none;margin:0;padding:0}
+.result li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #eee}
+.result li:first-child{border-top:0}
+.small{font-size:13px;color:var(--sub)}
+
+.tabs{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap;align-items:center}
+.tabs button[role=tab]{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#e3e3e3;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--teal-ink);color:#fff}
+.tabs .sp{flex:1}
+h3{font-size:16px;margin:22px 0 8px}
+.scroll{overflow-x:auto;border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
+th{background:#fafafa;font-weight:700;color:var(--sub)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mini{display:inline-block;height:6px;width:120px;background:#eee;border-radius:3px;overflow:hidden;vertical-align:middle}
+.mini i{display:block;height:100%;background:var(--teal)}
+.ce input,.ce select{margin:0;padding:6px 8px;width:auto;border-radius:8px}
+.ce input[type=number]{width:70px}
+.ce input.w{width:120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;text-align:center;color:#555">불러오는 중…</p></div>
+
+<script type="module">
+/* ───────── 설정 ─────────
+   FIREBASE_CONFIG를 비워 두면 예시 데이터로 동작하는 데모 모드입니다.
+   관리자 화면: 주소 끝에 #admin                                        */
+const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "", appId: "" };
+const ADMIN_PIN = "0000";   // 임시. 실제 운영 전 Firebase 로그인으로 교체
+const TEST_ID = "9999";     // 구축 중 테스트용: 로그인 없이 이 학번으로 바로 들어감. 운영 전 "" 로 비우기
+const SLOTS = ["국어1", "국어2", "국어3", "수학1", "수학2", "수학3", "영어", "통합과학1", "통합과학2", "통합사회1", "통합사회2"];
+const VIDEO_MAX = 4;
+// 상단 탭 구성 (구분 열 이름 기준). 수학은 수Ⅰ, 수Ⅱ, 미적/확통 순으로 표시
+const TABS = [
+  { key: "국어", slots: ["국어1", "국어2", "국어3"] },
+  { key: "수학", slots: ["수학2", "수학3", "수학1"] },
+  { key: "영어", slots: ["영어"] },
+  { key: "통합과학", slots: ["통합과학1", "통합과학2"] },
+  { key: "통합사회", slots: ["통합사회1", "통합사회2"] }
+];        // 영상 수업 대체 최대 과목 수
+
+/* ───────── 공통 ───────── */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const fmt = v => {
+  if (!v) return "";
+  const d = new Date(v);
+  return `${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const hm = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const stamp = () => { const d = new Date(); return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; };
+const byGT = (a, b) => (a.group || "").localeCompare(b.group || "") || (a.teacher || "").localeCompare(b.teacher || "", "ko");
+
+function windowState(s, now = new Date()) {
+  const inR = (a, b) => a && b && now >= new Date(a) && now <= new Date(b);
+  if (inR(s.mainStart, s.mainEnd)) return { open: true, cross: false, until: s.mainEnd };
+  if (inR(s.crossStart, s.crossEnd)) return { open: true, cross: true, until: s.crossEnd };
+  return { open: false };
+}
+function periodHtml(s) {
+  const ws = windowState(s);
+  const now = new Date();
+  const useCross = s.crossStart && (ws.cross || (!ws.open && s.mainEnd && now > new Date(s.mainEnd)));
+  let h = `<div class="period">`;
+  if (useCross) h += `<div>추가·타 그룹 신청 ${fmt(s.crossStart)} ~ ${hm(s.crossEnd)}</div>`;
+  else if (s.mainStart) h += `<div>신청 기간 ${fmt(s.mainStart)} ~ ${hm(s.mainEnd)}</div>`;
+  h += `</div>`;
+  h += ws.open
+    ? `<span class="pill">신청 중, ${hm(ws.until)}까지</span>`
+    : `<span class="pill closed">지금은 신청 기간이 아닙니다</span>`;
+  return h;
+}
+function slotTitle(slot, courses) {
+  const own = S.student?.subjectOf?.[slot];
+  if (own) return own;
+  const c = courses.find(x => x.slot === slot && x.subject);
+  return c ? c.subject : slot;
+}
+
+/* 신청 처리(정원·대기) — 데모와 Firebase가 같은 로직을 씁니다 */
+function computeSubmit(st, prev, picks, courses, video = {}, waits = {}) {
+  const now = Date.now(), prevC = prev?.choices || {}, prevW = prev?.waits || {}, cur = st.curIds || prev?.curIds || {};
+  const choices = {}, wout = {}, deltas = {};
+  const d = id => (deltas[id] ??= { count: 0, waitCount: 0 });
+  for (const slot of SLOTS) {
+    // 수업 선택 (자리 있는 수업만, 바꾸면 이전 자리 반납)
+    const p = prevC[slot]?.status === "confirmed" ? prevC[slot] : null, pick = picks[slot] || "";
+    if (p ? p.courseId === pick : !pick) { if (p) choices[slot] = p; }
+    else {
+      const oldId = p ? p.courseId : cur[slot];
+      if (oldId) d(oldId).count--;
+      if (!pick) { if (cur[slot]) d(cur[slot]).count++; }
+      else {
+        const c = courses[pick];
+        if (!c) throw new Error("수업 정보가 바뀌었습니다. 새로고침 후 다시 눌러 주세요.");
+        if ((c.count || 0) + (deltas[pick]?.count || 0) >= (c.capacity || 0))
+          throw new Error(`${c.teacher} 선생님 수업은 방금 마감되었습니다. 대기 신청을 이용해 주세요.`);
+        d(pick).count++;
+        choices[slot] = { courseId: pick, status: "confirmed", at: now, teacher: c.teacher, subject: c.subject || slot, live: !!c.live, group: c.group };
+      }
+    }
+    // 대기 (과목당 1개, 수업 선택과 별개)
+    const pw = prevW[slot], w = waits[slot] || "";
+    if (pw && pw.courseId === w) wout[slot] = pw;
+    else if (w) {
+      const c = courses[w];
+      if (!c) throw new Error("수업 정보가 바뀌었습니다. 새로고침 후 다시 눌러 주세요.");
+      const no = (c.waitCount || 0) + (deltas[w]?.waitCount || 0) + 1;
+      d(w).waitCount++;
+      wout[slot] = { courseId: w, waitNo: no, at: now, teacher: c.teacher, subject: c.subject || slot, group: c.group };
+    }
+  }
+  return { app: { studentId: st.id, name: st.name, ban: st.ban || "", group: st.group || "", choices, waits: wout, video, curIds: cur, updatedAt: now }, deltas };
+}
+
+/* 관리자 대기 배정: 대기 수업으로 교체하고 원래 자리 반납 */
+function computeAssign(a, slot, courses) {
+  const w = a.waits?.[slot];
+  if (!w) throw new Error("이미 처리되었거나 대기 정보가 없습니다.");
+  const c = courses[w.courseId];
+  if (!c) throw new Error("대기한 수업이 삭제되었습니다.");
+  const deltas = {}, d = id => (deltas[id] ??= { count: 0, waitCount: 0 });
+  const p = a.choices?.[slot]?.status === "confirmed" ? a.choices[slot] : null;
+  const oldId = p ? p.courseId : a.curIds?.[slot];
+  if (oldId) d(oldId).count--;
+  d(c.id).count++;
+  const choices = { ...(a.choices || {}), [slot]: { courseId: c.id, status: "confirmed", at: Date.now(), teacher: c.teacher, subject: c.subject || slot, live: !!c.live, group: c.group, byAdmin: true } };
+  const waits = { ...a.waits }; delete waits[slot];
+  const video = { ...(a.video || {}) };
+  if (video[slot]) { if (c.video === false) delete video[slot]; else video[slot] = { courseId: c.id, teacher: c.teacher }; }
+  return { app: { ...a, choices, waits, video, updatedAt: Date.now() }, deltas, oldId };
+}
+
+/* ───────── 데이터: Firebase ───────── */
+async function makeFirebaseDB() {
+  const V = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const db = F.getFirestore(initializeApp(FIREBASE_CONFIG));
+  const ref = (c, id) => F.doc(db, c, id);
+  const all = async c => (await F.getDocs(F.collection(db, c))).docs.map(d => ({ id: d.id, ...d.data() }));
+  return {
+    demo: false,
+    async getSettings() { const s = await F.getDoc(ref("cc_settings", "current")); return s.exists() ? s.data() : {}; },
+    async saveSettings(v) { await F.setDoc(ref("cc_settings", "current"), v, { merge: true }); },
+    async getStudent(id) { const s = await F.getDoc(ref("cc_students", id)); return s.exists() ? { id, ...s.data() } : null; },
+    getCourses: () => all("cc_courses"),
+    async saveCourse(c) {
+      const { id, ...rest } = c;
+      const r = id ? ref("cc_courses", id) : F.doc(F.collection(db, "cc_courses"));
+      await F.setDoc(r, id ? rest : { ...rest, count: 0, waitCount: 0 }, { merge: true });
+    },
+    deleteCourse: id => F.deleteDoc(ref("cc_courses", id)),
+    async getApplication(id) { const s = await F.getDoc(ref("cc_applications", id)); return s.exists() ? s.data() : null; },
+    listApplications: () => all("cc_applications"),
+    watchCourses: cb => F.onSnapshot(F.collection(db, "cc_courses"), q => cb(q.docs.map(d => ({ id: d.id, ...d.data() })))),
+    submit(st, picks, video, waits) {
+      return F.runTransaction(db, async tx => {
+        const aRef = ref("cc_applications", st.id);
+        const aSnap = await tx.get(aRef);
+        const prev = aSnap.exists() ? aSnap.data() : null;
+        const ids = new Set([...Object.values(picks), ...Object.values(waits || {}), ...Object.values(st.curIds || {})].filter(Boolean));
+        Object.values(prev?.choices || {}).forEach(c => ids.add(c.courseId));
+        const courses = {};
+        for (const id of ids) { const s = await tx.get(ref("cc_courses", id)); if (s.exists()) courses[id] = { id, ...s.data() }; }
+        const { app: a, deltas } = computeSubmit(st, prev, picks, courses, video, waits);
+        applyDeltas(tx, courses, deltas);
+        tx.set(aRef, a);
+        return a;
+      });
+    },
+    assignWait(studentId, slot) {
+      return F.runTransaction(db, async tx => {
+        const aRef = ref("cc_applications", studentId);
+        const aSnap = await tx.get(aRef);
+        if (!aSnap.exists()) throw new Error("신청 기록이 없습니다.");
+        const a = aSnap.data(), w = a.waits?.[slot];
+        const ids = [w?.courseId, a.choices?.[slot]?.courseId, a.curIds?.[slot]].filter(Boolean);
+        const courses = {};
+        for (const id of new Set(ids)) { const s = await tx.get(ref("cc_courses", id)); if (s.exists()) courses[id] = { id, ...s.data() }; }
+        const { app: na, deltas } = computeAssign(a, slot, courses);
+        applyDeltas(tx, courses, deltas);
+        tx.set(aRef, na);
+      });
+    }
+  };
+  function applyDeltas(tx, courses, deltas) {
+    for (const [id, dv] of Object.entries(deltas)) {
+      if (!courses[id]) continue;
+      tx.update(ref("cc_courses", id), {
+        count: Math.max(0, (courses[id].count || 0) + dv.count),
+        waitCount: (courses[id].waitCount || 0) + dv.waitCount
+      });
+    }
+  }
+}
+
+/* ───────── 데이터: 데모(예시) ───────── */
+function makeDemoDB() {
+  const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const now = Date.now(), H = 3600e3;
+  const settings = {
+    title: "필수 수업 변경 (예시)",
+    notice: "선택하지 않은 과목은 기존 수업이 유지됩니다.\n마감된 수업을 고르면 대기로 접수되며, 여석이 생기면 순번대로 배정됩니다.",
+    mainStart: iso(now - H), mainEnd: iso(now + H), crossStart: iso(now + H + 60e3), crossEnd: iso(now + 3 * H)
+  };
+  const T = {
+    국어1: ["언어와매체", [["백환", 1], ["윤권혁"], ["최명환"], ["윤민"]]],
+    국어2: ["독서", [["이정수", 1], ["류재민"], ["홍지운"], ["이창훈"]]],
+    국어3: ["문학", [["고광수", 1], ["이승모", 1], ["김한솔"], ["한승"]]],
+    수학1: ["미적분/확통", [["김범준", 1], ["정병호"], ["이정환"], ["김도혁"]]],
+    수학2: ["수학Ⅰ", [["권현석", 1], ["송준석"], ["황지현"], ["김치헌"]]],
+    수학3: ["수학Ⅱ", [["손승연", 1], ["신민우"], ["백종석"], ["이상훈"]]],
+    영어: ["영어", [["고연승", 1], ["김대순"], ["현지연"], ["류지수"]]],
+    // 통합과학·통합사회는 예시 이름
+    통합과학1: ["통합과학1", [["한예시", 1], ["오예시"], ["윤예시"]]],
+    통합과학2: ["통합과학2", [["서예시", 1], ["조예시"], ["배예시"]]],
+    통합사회1: ["통합사회1", [["강예시", 1], ["임예시"], ["나예시"]]],
+    통합사회2: ["통합사회2", [["남예시", 1], ["문예시"], ["송예시"]]]
+  };
+  const ONLY_B = { 국어1: "김은지", 국어2: "박금병", 국어3: "고광수", 수학1: "김범준", 수학2: "신현식", 수학3: "손승연", 영어: "최은정", 통합과학1: "유예시", 통합사회1: "지예시" };
+  let courses = [], n = 0;
+  for (const g of ["A", "B"]) for (const [slot, [subject, list]] of Object.entries(T)) list.forEach(([teacher, live], i) => {
+    const capacity = live ? 30 : 20;
+    const count = teacher === "권현석" ? capacity : (n * 7) % (capacity - 2);
+    courses.push({ id: "c" + (++n), slot, subject, teacher, group: g, live: !!live, video: teacher !== "김도혁", capacity, count, waitCount: 0 });
+  });
+  Object.entries(ONLY_B).forEach(([slot, teacher]) => {
+    if (courses.some(c => c.slot === slot && c.group === "B" && c.teacher === teacher)) return;
+    courses.push({ id: "c" + (++n), slot, subject: T[slot][0], teacher, group: "B", live: false, video: true, capacity: 20, count: 11, waitCount: 0 });
+  });
+  const cur = g => ({ ...Object.fromEntries(Object.entries(T).map(([s, [, l]]) => [s, l[1][0]]))});
+  const students = {
+    "9999": { name: "9999", ban: "테스트반", group: "A", current: cur("A") },
+    "26001": { name: "김민준", ban: "1반", group: "A", current: cur("A") },
+    "26002": { name: "이서연", ban: "3반", group: "B", current: cur("B") }
+  };
+  const apps = {};
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const subs = new Set(), notify = () => subs.forEach(f => f(clone(courses)));
+  return {
+    demo: true,
+    getSettings: async () => clone(settings),
+    saveSettings: async v => Object.assign(settings, v),
+    getStudent: async id => students[id] ? { id, ...clone(students[id]) } : null,
+    getCourses: async () => clone(courses),
+    watchCourses: cb => { subs.add(cb); return () => subs.delete(cb); },
+    saveCourse: async c => {
+      if (c.id) Object.assign(courses.find(x => x.id === c.id), c);
+      else courses.push({ ...c, id: "c" + (++n), count: 0, waitCount: 0 });
+      notify();
+    },
+    deleteCourse: async id => { courses = courses.filter(c => c.id !== id); notify(); },
+    getApplication: async id => apps[id] ? clone(apps[id]) : null,
+    listApplications: async () => clone(Object.values(apps)),
+    submit: async (st, picks, video, waits) => {
+      const map = Object.fromEntries(courses.map(c => [c.id, c]));
+      const { app: a, deltas } = computeSubmit(st, apps[st.id] || null, picks, map, video, waits);
+      applyDemo(map, deltas);
+      apps[st.id] = a;
+      notify();
+      return clone(a);
+    },
+    assignWait: async (studentId, slot) => {
+      const map = Object.fromEntries(courses.map(c => [c.id, c]));
+      if (!apps[studentId]) throw new Error("신청 기록이 없습니다.");
+      const { app: a, deltas } = computeAssign(apps[studentId], slot, map);
+      applyDemo(map, deltas);
+      apps[studentId] = a;
+      notify();
+    }
+  };
+  function applyDemo(map, deltas) {
+    for (const [id, dv] of Object.entries(deltas)) if (map[id]) {
+      map[id].count = Math.max(0, (map[id].count || 0) + dv.count);
+      map[id].waitCount = (map[id].waitCount || 0) + dv.waitCount;
+    }
+  }
+}
+
+/* ───────── 학생 화면 ───────── */
+const S = { student: null, courses: [], settings: {}, app: null, picks: {}, video: {}, waits: {}, tab: "국어" };
+// 디멤버 버튼 링크 예: .../?id=2580  (이름까지 넘기면 &name=테스트 → 자동 로그인)
+const QS = new URLSearchParams(location.search);
+const URL_ID = (QS.get("id") || "").trim();
+const URL_NAME = (QS.get("name") || "").trim();
+let autoTried = false;
+
+async function startStudent() {
+  document.body.className = "";
+  S.settings = await DB.getSettings();
+  if (!S.student && TEST_ID && !URL_ID) {
+    S.student = (await DB.getStudent(TEST_ID)) || { id: TEST_ID, name: "9999", ban: "테스트반", group: "A", current: {} };
+    [S.courses, S.app] = await Promise.all([DB.getCourses(), DB.getApplication(TEST_ID)]);
+    syncFromApp();
+  }
+  S.student ? renderForm() : renderLogin();
+}
+
+function renderLogin() {
+  document.body.className = "";
+  app.innerHTML = `
+  <header class="band"><div class="wrap">
+    <p class="org">강남대성기숙 의대관</p>
+    <h1>${esc(S.settings.title || "수업 변경 신청")}</h1>
+    ${periodHtml(S.settings)}
+  </div></header>
+  <main class="wrap">
+    ${DB.demo ? `<p class="demo">예시 화면입니다. 학번 26001 / 이름 김민준(A그룹) 또는 26002 / 이서연(B그룹)으로 들어가 보세요.</p>` : ""}
+    <form id="login" class="card" autocomplete="off">
+      <label class="field">학번<input type="text" name="sid" inputmode="numeric" required></label>
+      <label class="field">이름<input type="text" name="sname" required></label>
+      <button class="btn primary block" type="submit">신청 화면 열기</button>
+      <p class="err" id="err"></p>
+    </form>
+    ${S.settings.notice ? `<section class="notice">${esc(S.settings.notice).replace(/\n/g, "<br>")}</section>` : ""}
+  </main>`;
+  const lf = $("#login").elements;
+  if (URL_ID) {
+    lf.sid.value = URL_ID; lf.sid.readOnly = true;
+    if (URL_NAME && !autoTried) { autoTried = true; lf.sname.value = URL_NAME; $("#login").requestSubmit(); }
+    else lf.sname.focus();
+  }
+  $("#login").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, id = f.elements.sid.value.trim(), name = f.elements.sname.value.trim().replace(/\s/g, "");
+    const btn = f.querySelector("button"); btn.disabled = true;
+    try {
+      const st = await DB.getStudent(id);
+      if (!st || (st.name || "").replace(/\s/g, "") !== name) throw new Error("학번과 이름이 맞는 학생이 없습니다. 다시 확인해 주세요.");
+      S.student = st;
+      [S.courses, S.app] = await Promise.all([DB.getCourses(), DB.getApplication(id)]);
+      syncFromApp();
+      renderForm();
+    } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+  };
+}
+
+/* 영상 대체: 고른 수업(기존 수업 유지면 지금 듣는 수업)에 적용 */
+function courseOf(slot, val) {
+  if (val) return S.courses.find(c => c.id === val) || null;
+  const st = S.student, cur = (st.current?.[slot] || "").replace(/\s/g, "");
+  if (!cur) return null;
+  return S.courses.find(c => c.slot === slot && c.group === st.group && c.teacher && cur.includes(c.teacher.replace(/\s/g, ""))) || null;
+}
+const currentCourse = slot => courseOf(slot, S.picks[slot] || "");
+const curId = slot => courseOf(slot, "")?.id || "";
+const norm = (slot, val) => (val && val === curId(slot) ? "" : val);   // 지금 듣는 수업을 고르면 '변경 없음'으로 처리
+const videoOk = c => !c || c.video !== false;
+function videoTarget(slot) {
+  const c = currentCourse(slot);
+  return { courseId: c?.id || "", teacher: c ? c.teacher : (S.student.current?.[slot] || "") };
+}
+function wbtn(slot, c, on, dis) {
+  const no = S.app?.waits?.[slot]?.courseId === c.id ? S.app.waits[slot].waitNo : "";
+  return `<button type="button" class="wbtn${on ? " on" : ""}" data-w="${slot}" data-c="${c.id}"${dis ? " disabled" : ""} aria-pressed="${on}">${on ? `대기 ${no}${no ? "번" : ""}` : "대기 신청"}</button>`;
+}
+
+/* 선생님 칸 (버튼형 타일) */
+function tileHtml(slot, c, checked, disabled, locked = false) {
+  const cnt = c.count || 0, cap = c.capacity || 0, isCur = c.id === curId(slot);
+  const full = cnt >= cap && !isCur && !checked, waiting = S.waits[slot] === c.id;
+  const v = checked && S.video[slot];
+  const sub = S.busy === slot && (checked || waiting) ? "처리 중…"
+    : isCur ? "현재 수업" : checked ? "선택됨" : full ? "" : `잔여 ${cap - cnt}석`;
+  const cls = ["tile", isCur ? "now" : "", checked && !isCur ? "chg" : "", full ? "full" : "", disabled ? "off" : "", locked ? "lock" : ""].filter(Boolean).join(" ");
+  return `<label class="${cls}">
+    <input type="radio" name="${slot}" value="${c.id}"${checked ? " checked" : ""}${disabled || full ? " disabled" : ""}>
+    ${checked ? `<span class="ck" aria-hidden="true">✓</span>` : ""}
+    <span class="tn">${esc(c.teacher)}${c.live ? `<em class="tag live">LIVE</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}${full ? `<span class="fullt">마감</span>` : ""}</span>
+    ${sub ? `<span class="ts">${sub}</span>` : ""}
+    ${full ? wbtn(slot, c, waiting, disabled) : ""}
+  </label>`;
+}
+
+function slotsHtml(ws, dis) {
+  const st = S.student, tab = TABS.find(t => t.key === S.tab) || TABS[0];
+  const cols = tab.slots.map(slot => {
+    const prev = S.app?.choices?.[slot];
+    const list = S.courses
+      .filter(c => c.slot === slot && (!st.subjectOf?.[slot] || c.subject === st.subjectOf[slot] || prev?.courseId === c.id)
+      ) /* 타 그룹 수업도 처음부터 보여 주고, 신청은 타 그룹 신청 시간부터 */
+      .sort((a, b) => (a.group !== st.group) - (b.group !== st.group) || byGT(a, b));
+    if (!list.length) return "";
+    const pick = S.picks[slot] || "", cid = curId(slot);
+    list.sort((a, b) => (b.id === cid) - (a.id === cid));
+    return `<section class="slot">
+      <h2>${esc(slotTitle(slot, S.courses))}</h2>
+      <div class="tiles">
+      ${list.filter(c => c.group === st.group).map(c => tileHtml(slot, c, (pick || curId(slot)) === c.id, dis)).join("")}
+      ${(() => {
+        const own = new Set(list.filter(c => c.group === st.group).map(c => c.teacher));
+        // 우리 그룹에 같은 선생님이 있으면 타 그룹 쪽은 숨김 (이미 고른 수업은 표시)
+        const xs = list.filter(c => c.group !== st.group && (!own.has(c.teacher) || c.id === pick || c.id === prev?.courseId));
+        if (!xs.length) return "";
+        const gs = [...new Set(xs.map(c => c.group))].join("·");
+        const lock = !ws.cross && !(pick && xs.some(c => c.id === pick));
+        const note = lock && S.settings.crossStart ? `<span class="xnote">타 그룹 신청은 ${esc(fmt(S.settings.crossStart))}부터 가능합니다</span>` : "";
+        return `<p class="xhead">${esc(gs)}그룹 수업${note}</p>` + xs.map(c => tileHtml(slot, c, (pick || curId(slot)) === c.id, dis || lock, lock)).join("");
+      })()}
+      </div>
+    </section>`;
+  }).filter(Boolean);
+  if (!cols.length) return `<p class="notice">등록된 수업이 없습니다.</p>`;
+  return `<div class="cols${cols.length === 1 ? " one" : ""}" style="--n:${cols.length}">${cols.join("")}</div>`;
+}
+function tabsHtml() {
+  return TABS.map(t => `<button type="button" role="tab" data-t="${t.key}" aria-selected="${S.tab === t.key}">${t.key}</button>`).join("");
+}
+/* 상단 최종 수업 (서버에 저장된 내용 기준). 대기는 배정 전까지 현재 수업 유지 */
+function summaryHtml() {
+  const st = S.student, ch = S.app?.choices || {};
+  const ws = windowState(S.settings), vcount = Object.keys(S.video).length;
+  const items = TABS.flatMap(t => t.slots).map(s => {
+    const c = ch[s]?.status === "confirmed" ? ch[s] : null, curT = courseOf(s, "")?.teacher || st.current?.[s] || "";
+    const teacher = c ? c.teacher : curT;
+    if (!teacher) return "";
+    const v = !!S.video[s];
+    let btn;
+    if (!videoOk(courseOf(s, S.picks[s] || ""))) btn = `<span class="vt no">영상 불가</span>`;
+    else {
+      const lock = !ws.open || !!S.busy || (!v && vcount >= VIDEO_MAX);
+      btn = `<button type="button" class="vt${v ? " on" : ""}" data-vs="${s}"${lock ? " disabled" : ""} aria-pressed="${v}">${v ? "영상 대체됨 ✓" : "영상 대체"}</button>`;
+    }
+    return `<div class="fin${c ? " chg" : ""}${v ? " vid" : ""}">
+      <span class="sub">${esc(slotTitle(s, S.courses))}</span>
+      <b>${esc(teacher)}${c ? `<em class="ftag c">변경</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}</b>
+      ${btn}
+    </div>`;
+  }).join("");
+  const wslots = TABS.flatMap(t => t.slots).filter(s => S.app?.waits?.[s]);
+  const waitRow = wslots.length ? `<div class="fwait"><b>대기 현황</b>${wslots.map(s => {
+    const w = S.app.waits[s];
+    return `<span class="chip w"><b>${esc(slotTitle(s, S.courses))}</b> ${esc(w.teacher)} 대기 ${w.waitNo}번</span>`;
+  }).join("")}</div>` : "";
+  return `<div class="fhead"><b>최종 수업</b><span class="fnote">선택한 수업은 금주 금요일 오후부터 디멤버 시간표에서 조회 가능합니다.</span><span class="fcnt">영상 대체 <b class="vcount">${Object.keys(S.video).length}</b> / ${VIDEO_MAX}과목</span></div><div class="fgrid">${items}</div>${waitRow}`;
+}
+function vinfoHtml() {
+  const picked = SLOTS.filter(s => S.video[s]);
+  const names = picked.map(s => `${slotTitle(s, S.courses)}(${S.video[s].teacher || "현재 수업"})`).join(", ");
+  return `영상 대체 <b class="vcount">${picked.length}</b> / ${VIDEO_MAX}과목${names ? `<span class="vlist">${esc(names)}</span>` : ""}`;
+}
+
+function renderForm() {
+  const st = S.student, ws = windowState(S.settings), dis = !ws.open;
+  S.lastState = ws.open + "|" + !!ws.cross;
+  if (!S.unwatch) S.unwatch = DB.watchCourses(list => { S.courses = list; if (!S.busy) repaint(); });
+  document.body.className = "wide";
+  app.innerHTML = `
+  <header class="band compact"><div class="wrap">
+    <div><p class="org">강남대성기숙 의대관</p><h1>${esc(S.settings.title || "수업 변경 신청")}</h1></div>
+    <div class="hr">${periodHtml(S.settings)}</div>
+  </div></header>
+  <main class="wrap form">
+    <div class="who"><div><b>${esc(st.name)}</b> <span>${esc(st.ban || "")} ${esc(st.group || "")}그룹</span></div>
+      <p class="hint">${dis ? "지금은 신청 시간이 아닙니다. 이 화면을 켜 두면 신청 시간에 자동으로 열립니다."
+        : ws.cross ? "추가·타 그룹 신청 시간입니다. 타 그룹 수업을 고르면 같은 시간대의 다른 과목도 함께 바뀔 수 있습니다."
+        : "선생님 칸을 누르는 즉시 선착순으로 신청됩니다. 다른 선생님을 누르면 잡은 자리는 바로 반납됩니다."}</p>
+      <button class="link" id="out">나가기</button></div>
+    <section class="summary" id="summary">${summaryHtml()}</section>
+    <div class="tabbar">
+      <div class="stabs" role="tablist" id="tabs">${tabsHtml()}</div>
+    </div>
+    <form id="picks" onsubmit="return false">${slotsHtml(ws, dis)}</form>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>`;
+
+  $("#tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
+  });
+  $("#out").onclick = () => { S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null; renderLogin(); };
+  $("#picks").addEventListener("change", e => {
+    const t = e.target;
+    if (t.type !== "radio") return;
+    const slot = t.name, val = norm(slot, t.value);
+    commit(slot, "class", () => { S.picks[slot] = val; if (S.waits[slot] === t.value) delete S.waits[slot]; });
+  });
+  $("#picks").addEventListener("click", e => {
+    const w = e.target.closest("[data-w]");
+    if (w) {
+      e.preventDefault();
+      if (w.disabled || S.busy) return;
+      const slot = w.dataset.w, cid = w.dataset.c;
+      if (S.waits[slot] === cid) return commit(slot, "unwait", () => { delete S.waits[slot]; });
+      return commit(slot, S.waits[slot] ? "movewait" : "wait", () => { S.waits[slot] = cid; });
+    }
+  });
+  $("#summary").addEventListener("click", e => {
+    const b = e.target.closest("[data-vs]");
+    if (!b || b.disabled || S.busy) return;
+    const slot = b.dataset.vs;
+    commit(slot, "video", () => { if (S.video[slot]) delete S.video[slot]; else S.video[slot] = true; });
+  });
+}
+
+function repaint() {
+  const f = $("#picks"); if (!f) return;
+  const ws = windowState(S.settings);
+  f.innerHTML = slotsHtml(ws, !ws.open || !!S.busy);
+  const tb = $("#tabs"); if (tb) tb.innerHTML = tabsHtml();
+  const sm = $("#summary"); if (sm) sm.innerHTML = summaryHtml();
+}
+let toastTimer;
+function toast(msg, err) {
+  const t = $("#toast"); if (!t) return alert(msg);
+  t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4500);
+}
+function syncFromApp() {
+  S.picks = Object.fromEntries(SLOTS.map(s => [s, S.app?.choices?.[s]?.status === "confirmed" ? S.app.choices[s].courseId : ""]));
+  S.video = Object.assign({}, S.app?.video || {});
+  S.waits = Object.fromEntries(Object.entries(S.app?.waits || {}).map(([k, v]) => [k, v.courseId]));
+}
+
+/* 누르는 즉시 서버에 저장 (선착순은 Firestore 트랜잭션 순서로 결정) */
+async function commit(slot, kind, apply) {
+  if (S.busy) return;
+  if (!windowState(S.settings).open) { syncFromApp(); repaint(); return toast("지금은 신청 시간이 아닙니다.", true); }
+  apply();
+  let dropped = false;
+  if (S.video[slot]) {
+    if (videoOk(currentCourse(slot))) S.video[slot] = videoTarget(slot);
+    else { delete S.video[slot]; dropped = true; }
+  }
+  S.student.curIds = Object.fromEntries(SLOTS.map(s => [s, curId(s)]));
+  S.busy = slot; repaint();
+  try {
+    S.app = await DB.submit(S.student, S.picks, S.video, S.waits);
+    syncFromApp();
+    const c = S.app.choices[slot], v = S.app.video?.[slot], w = S.app.waits?.[slot];
+    let msg = "";
+    if (kind === "class") msg = !c ? "현재 수업으로 되돌렸습니다." : `${c.teacher} 선생님 수업으로 변경되었습니다.`;
+    if (kind === "wait" || kind === "movewait") msg = `${w.teacher} 선생님 수업 대기 ${w.waitNo}번으로 신청했습니다.` + (kind === "movewait" ? " 이전 대기는 취소되었습니다." : "");
+    if (kind === "unwait") msg = "대기 신청을 취소했습니다.";
+    if (kind === "video" || kind === "both" || dropped) msg += (msg ? " " : "") + (v ? "영상 수업으로 지정했습니다." : dropped ? "이 수업은 영상 대체가 안 되어 영상 선택을 해제했습니다." : "영상 수업을 해제했습니다.");
+    toast(msg);
+  } catch (err) {
+    syncFromApp();
+    toast(err.message || "처리하지 못했습니다. 다시 눌러 주세요.", true);
+  }
+  S.busy = null; repaint();
+}
+
+/* 신청 시간이 되면 화면을 자동으로 열고, 끝나면 닫음 */
+setInterval(() => {
+  if (!S.student || !$("#picks") || S.busy) return;
+  const w = windowState(S.settings);
+  if (w.open + "|" + !!w.cross !== S.lastState) renderForm();
+}, 1000);
+
+const changedSlots = () => SLOTS.filter(s =>
+  (S.picks[s] || "") !== (S.app?.choices?.[s]?.courseId || "") || !!S.video[s] !== !!S.app?.video?.[s]);
+function updateChg() {
+  const n = changedSlots().length, el = $("#chg");
+  if (el) el.textContent = n ? `바뀐 과목 ${n}개` : "바뀐 내용이 없습니다";
+}
+
+async function save() {
+  const changes = changedSlots();
+  if (!changes.length) return alert("바뀐 내용이 없습니다.");
+  const lines = changes.map(s => {
+    const c = S.courses.find(x => x.id === S.picks[s]);
+    return `${slotTitle(s, S.courses)}: ${c ? c.teacher + " 선생님" : "기존 수업 유지"}${S.video[s] ? ", 영상 수업" : ""}`;
+  });
+  if (!confirm("아래 내용으로 신청합니다.\n\n" + lines.join("\n"))) return;
+  const btn = $("#save"); btn.disabled = true; btn.textContent = "저장 중…";
+  try {
+    S.settings = await DB.getSettings();
+    if (!windowState(S.settings).open) throw new Error("신청 기간이 끝나 저장하지 못했습니다.");
+    SLOTS.forEach(s => { if (S.video[s]) S.video[s] = videoTarget(s); });
+    S.app = await DB.submit(S.student, S.picks, S.video);
+    S.courses = await DB.getCourses();
+    renderDone(changes);
+  } catch (err) {
+    alert(err.message || "저장하지 못했습니다. 다시 시도해 주세요.");
+    btn.disabled = false; btn.textContent = "신청 저장";
+  }
+}
+
+function renderDone(changes) {
+  const rows = changes.map(s => {
+    const c = S.app.choices[s];
+    const v = S.app.video?.[s];
+    const r = (!c ? `<span class="small">기존 수업 유지</span>`
+      : c.status === "confirmed" ? `<span class="ok">변경 완료</span>` : `<span class="wait">대기 ${c.waitNo}번</span>`)
+      + (v ? ` <span class="ok">영상</span>` : "");
+    const who = c ? c.teacher : v?.teacher;
+    return `<li><span>${esc(slotTitle(s, S.courses))}${who ? ` ${esc(who)} 선생님` : ""}</span><span>${r}</span></li>`;
+  }).join("");
+  app.innerHTML = `
+  <header class="band"><div class="wrap"><p class="org">강남대성기숙 의대관</p><h1>신청을 저장했습니다</h1></div></header>
+  <main class="wrap">
+    <section class="card"><ul class="result">${rows}</ul></section>
+    <p class="notice">변경 완료된 수업은 별도 안내 없이 반영됩니다. 대기는 여석이 생기면 순번대로 배정되며, 배정되면 개인 메시지로 안내합니다.</p>
+    <button class="btn block" id="back">신청 내용 보기·수정</button>
+  </main>`;
+  $("#back").onclick = renderForm;
+}
+
+/* ───────── 관리자 화면 (#admin) ───────── */
+const A = { ok: false, tab: "stat", q: "", courses: [], apps: [], settings: {} };
+async function adminLoad() {
+  [A.courses, A.apps, A.settings] = await Promise.all([DB.getCourses(), DB.listApplications(), DB.getSettings()]);
+  A.apps = A.apps.filter(a => Object.keys(a.choices || {}).length || Object.keys(a.video || {}).length || Object.keys(a.waits || {}).length).sort((a, b) => String(a.studentId).localeCompare(String(b.studentId)));
+}
+function tally() {
+  const t = {};
+  const X = id => (t[id] ??= { ok: 0, wait: 0, vid: 0 });
+  A.apps.forEach(a => {
+    Object.values(a.choices || {}).forEach(c => { if (c.status === "confirmed") X(c.courseId).ok++; });
+    Object.values(a.waits || {}).forEach(w => X(w.courseId).wait++);
+  });
+  A.apps.forEach(a => Object.values(a.video || {}).forEach(v => {
+    if (v.courseId) (t[v.courseId] ??= { ok: 0, wait: 0, vid: 0 }).vid++;
+  }));
+  return t;
+}
+
+async function startAdmin() {
+  document.body.className = "admin";
+  if (!A.ok) {
+    app.innerHTML = `
+    <header class="band"><div class="wrap"><p class="org">관리자</p><h1>수업 변경 신청 관리</h1></div></header>
+    <main class="wrap"><form id="pin" class="card" style="max-width:380px">
+      <label class="field">관리자 비밀번호<input type="password" name="pin" autocomplete="off"></label>
+      <button class="btn primary block">들어가기</button><p class="err" id="err"></p>
+      ${DB.demo ? `<p class="small">예시 비밀번호는 ${ADMIN_PIN}입니다.</p>` : ""}
+    </form></main>`;
+    $("#pin").onsubmit = async e => {
+      e.preventDefault();
+      if (e.target.pin.value !== ADMIN_PIN) return $("#err").textContent = "비밀번호가 맞지 않습니다.";
+      A.ok = true; await adminLoad(); renderAdmin();
+    };
+    return;
+  }
+  await adminLoad(); renderAdmin();
+}
+
+function renderAdmin() {
+  const tabs = [["stat", "신청 현황"], ["list", "신청자 명단"], ["wait", "대기 배정"], ["course", "수업 관리"], ["set", "기간·안내 설정"]];
+  app.innerHTML = `
+  <header class="band"><div class="wrap"><p class="org">관리자</p><h1>${esc(A.settings.title || "수업 변경 신청")}</h1>${periodHtml(A.settings)}</div></header>
+  <main class="wrap">
+    <div class="tabs" role="tablist">
+      ${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${A.tab === k}">${l}</button>`).join("")}
+      <span class="sp"></span>
+      <button class="btn" id="reload">새로고침</button>
+      <button class="btn primary" id="xlsx">엑셀 다운로드</button>
+    </div>
+    <div id="pane">${{ stat: statPane, list: listPane, wait: waitPane, course: coursePane, set: setPane }[A.tab]()}</div>
+  </main>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); });
+  $("#reload").onclick = async () => { await adminLoad(); renderAdmin(); };
+  $("#xlsx").onclick = exportXlsx;
+  ({ list: bindList, wait: bindWait, course: bindCourse, set: bindSet }[A.tab] || (() => {}))();
+}
+
+function waitPane() {
+  const by = {};
+  A.apps.forEach(a => Object.entries(a.waits || {}).forEach(([slot, w]) => (by[w.courseId] ??= []).push({ a, slot, w })));
+  const ids = Object.keys(by);
+  if (!ids.length) return `<p class="notice">대기 신청자가 없습니다.</p>`;
+  return `<p class="small">순번대로 '배정'을 누르면 그 학생의 해당 과목 수업이 대기 수업으로 바뀌고, 원래 듣던 자리는 반납됩니다. 정원과 관계없이 처리되니 여석을 확인하고 눌러 주세요.</p>` + ids.map(id => {
+    const c = A.courses.find(x => x.id === id) || { teacher: "(삭제된 수업)" };
+    const list = by[id].sort((x, y) => x.w.waitNo - y.w.waitNo);
+    const left = Math.max(0, (c.capacity || 0) - (c.count || 0));
+    return `<h3>${esc(c.subject || "")} ${esc(c.teacher)} 선생님 <span class="small">${esc(c.group || "")}그룹, 정원 ${c.capacity || 0}, 현재 ${c.count || 0}, 여석 ${left}</span></h3>
+    <div class="scroll"><table><thead><tr><th>대기</th><th>학번</th><th>이름</th><th>반</th><th>지금 듣는 수업</th><th></th></tr></thead><tbody>
+    ${list.map(({ a, slot, w }) => `<tr><td>${w.waitNo}번</td><td>${esc(a.studentId)}</td><td>${esc(a.name)}</td><td>${esc(a.ban)}</td>
+      <td>${esc(a.choices?.[slot]?.status === "confirmed" ? a.choices[slot].teacher + " (변경)" : "현재 수업")}</td>
+      <td><button class="btn small primary" data-assign="${esc(a.studentId)}" data-slot="${slot}">배정</button></td></tr>`).join("")}
+    </tbody></table></div>`;
+  }).join("");
+}
+function bindWait() {
+  $("#pane").onclick = async e => {
+    const b = e.target.closest("[data-assign]"); if (!b) return;
+    const tr = b.closest("tr");
+    if (!confirm(`${tr.children[2].textContent}(${b.dataset.assign}) 학생을 대기 수업으로 배정할까요?`)) return;
+    b.disabled = true;
+    try { await DB.assignWait(b.dataset.assign, b.dataset.slot); } catch (err) { alert(err.message); }
+    await adminLoad(); renderAdmin();
+  };
+}
+
+function statPane() {
+  const t = tally();
+  return `<p class="small">신청 학생 ${A.apps.length}명</p>` + SLOTS.map(slot => {
+    const list = A.courses.filter(c => c.slot === slot).sort((a, b) => (a.subject || "").localeCompare(b.subject || "", "ko") || byGT(a, b));
+    if (!list.length) return "";
+    return `<h3>${esc(slotTitle(slot, A.courses))}</h3><div class="scroll"><table>
+      <thead><tr><th>과목</th><th>그룹</th><th>선생님</th><th class="num">이번 확정</th><th class="num">대기</th><th class="num">영상</th><th class="num">현재 인원</th><th class="num">정원</th><th></th></tr></thead>
+      <tbody>${list.map(c => {
+        const x = t[c.id] || { ok: 0, wait: 0, vid: 0 }, cnt = c.count || 0, cap = c.capacity || 0;
+        return `<tr><td>${esc(c.subject)}</td><td>${esc(c.group)}</td><td>${esc(c.teacher)}${c.live ? `<em class="tag live">LIVE</em>` : ""}</td>
+          <td class="num">${x.ok}</td><td class="num">${x.wait}</td><td class="num">${c.video === false ? "-" : x.vid}</td><td class="num">${cnt}</td><td class="num">${cap}</td>
+          <td><span class="mini"><i style="width:${Math.min(100, cap ? cnt / cap * 100 : 0)}%"></i></span></td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  }).join("");
+}
+
+const cellOf = (a, s) => { const v = a.video?.[s], w = a.waits?.[s]; return [cellText(a.choices?.[s]), w ? `대기(${w.teacher} ${w.waitNo}번)` : "", v ? `영상(${v.teacher || "기존"})` : ""].filter(Boolean).join(" / "); };
+const cellText = c => c ? `${c.teacher}${c.status === "confirmed" ? " (완료)" : ` (대기${c.waitNo})`}` : "";
+function listRows() {
+  const q = A.q.trim();
+  return A.apps.filter(a => !q || [a.studentId, a.name, a.ban, a.group].join(" ").includes(q)).map(a => `<tr>
+    <td>${esc(a.studentId)}</td><td>${esc(a.name)}</td><td>${esc(a.ban)}</td><td>${esc(a.group)}</td>
+    ${SLOTS.map(s => `<td>${esc(cellOf(a, s))}</td>`).join("")}
+    <td>${a.updatedAt ? fmt(a.updatedAt) : ""}</td></tr>`).join("") || `<tr><td colspan="${SLOTS.length + 5}">신청자가 없습니다.</td></tr>`;
+}
+function listPane() {
+  return `<input type="search" id="q" placeholder="학번, 이름, 반으로 찾기" value="${esc(A.q)}" style="max-width:320px;margin:0 0 12px">
+  <div class="scroll"><table><thead><tr><th>학번</th><th>이름</th><th>반</th><th>그룹</th>
+  ${SLOTS.map(s => `<th>${esc(slotTitle(s, A.courses))}</th>`).join("")}<th>신청 시각</th></tr></thead>
+  <tbody id="lb">${listRows()}</tbody></table></div>`;
+}
+function bindList() { $("#q").oninput = e => { A.q = e.target.value; $("#lb").innerHTML = listRows(); }; }
+
+function coursePane() {
+  const row = (c, i) => `<tr class="ce" data-i="${i}">
+    <td><select name="slot">${SLOTS.map(s => `<option${c.slot === s ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+    <td><input name="subject" class="w" value="${esc(c.subject)}"></td>
+    <td><input name="teacher" class="w" value="${esc(c.teacher)}"></td>
+    <td><input name="group" value="${esc(c.group)}" style="width:56px"></td>
+    <td><input type="checkbox" name="live"${c.live ? " checked" : ""}></td>
+    <td><input type="checkbox" name="video"${c.video !== false ? " checked" : ""}></td>
+    <td><input type="number" name="capacity" min="0" value="${c.capacity ?? 20}"></td>
+    <td><input type="number" name="count" min="0" value="${c.count || 0}"></td>
+    <td><button class="btn small primary" data-save>저장</button> ${c.id ? `<button class="btn small danger" data-del>삭제</button>` : ""}</td></tr>`;
+  const sorted = A.courses.map((c, i) => [c, i]).sort(([a], [b]) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || byGT(a, b));
+  return `<p class="small">현재 인원은 정원 계산의 기준입니다. 기존 수강생 수를 넣어 두면 그만큼 자리가 찬 것으로 보고 신청을 받습니다.</p>
+  <div class="scroll"><table><thead><tr><th>구분</th><th>과목명</th><th>선생님</th><th>그룹</th><th>LIVE</th><th>영상 가능</th><th>정원</th><th>현재 인원</th><th></th></tr></thead>
+  <tbody>${sorted.map(([c, i]) => row(c, i)).join("")}</tbody></table></div>
+  <p><button class="btn" id="add">수업 추가</button></p>`;
+}
+function bindCourse() {
+  $("#add").onclick = () => { A.courses.push({ id: "", slot: SLOTS[0], subject: "", teacher: "", group: "A", live: false, video: true, capacity: 20, count: 0 }); renderAdmin(); };
+  $("#pane").onclick = async e => {
+    const tr = e.target.closest("tr.ce"); if (!tr) return;
+    const c = A.courses[+tr.dataset.i], v = n => tr.querySelector(`[name=${n}]`);
+    if (e.target.matches("[data-save]")) {
+      if (!v("teacher").value.trim()) return alert("선생님 이름을 입력해 주세요.");
+      await DB.saveCourse({
+        ...(c.id ? { id: c.id } : {}),
+        slot: v("slot").value, subject: v("subject").value.trim(), teacher: v("teacher").value.trim(),
+        group: v("group").value.trim().toUpperCase(), live: v("live").checked, video: v("video").checked,
+        capacity: +v("capacity").value || 0, ...(c.id ? { count: +v("count").value || 0 } : {})
+      });
+      await adminLoad(); renderAdmin();
+    } else if (e.target.matches("[data-del]")) {
+      if (!confirm(`${c.teacher} 선생님 수업을 삭제할까요? 이미 신청한 학생 기록은 남습니다.`)) return;
+      await DB.deleteCourse(c.id); await adminLoad(); renderAdmin();
+    }
+  };
+}
+
+function setPane() {
+  const s = A.settings;
+  return `<form id="setf" class="card" style="max-width:720px">
+    <label class="field">제목<input type="text" name="title" value="${esc(s.title)}"></label>
+    <div class="grid2">
+      <label class="field">신청 시작<input type="datetime-local" name="mainStart" value="${esc(s.mainStart)}"></label>
+      <label class="field">신청 마감<input type="datetime-local" name="mainEnd" value="${esc(s.mainEnd)}"></label>
+      <label class="field">추가·타 그룹 신청 시작<input type="datetime-local" name="crossStart" value="${esc(s.crossStart)}"></label>
+      <label class="field">추가·타 그룹 신청 마감<input type="datetime-local" name="crossEnd" value="${esc(s.crossEnd)}"></label>
+    </div>
+    <label class="field">학생 안내문<textarea name="notice">${esc(s.notice)}</textarea></label>
+    <button class="btn primary">설정 저장</button> <span class="small" id="saved"></span>
+  </form>`;
+}
+function bindSet() {
+  $("#setf").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, v = {};
+    ["title", "mainStart", "mainEnd", "crossStart", "crossEnd", "notice"].forEach(k => v[k] = f[k].value);
+    await DB.saveSettings(v); A.settings = { ...A.settings, ...v };
+    $("#saved").textContent = "저장했습니다.";
+  };
+}
+
+async function exportXlsx() {
+  if (!window.XLSX) await new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = res; s.onerror = () => rej(new Error("엑셀 도구를 불러오지 못했습니다."));
+    document.head.appendChild(s);
+  });
+  const t = tally(), X = window.XLSX, wb = X.utils.book_new();
+  const head = ["학번", "이름", "반", "그룹", ...SLOTS.map(s => slotTitle(s, A.courses)), "신청 시각"];
+  const rows = A.apps.map(a => [a.studentId, a.name, a.ban, a.group, ...SLOTS.map(s => cellOf(a, s)), a.updatedAt ? fmt(a.updatedAt) : ""]);
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([head, ...rows]), "신청자");
+  const st = [["구분", "과목명", "그룹", "선생님", "LIVE", "영상 가능", "이번 확정", "대기", "영상", "현재 인원", "정원"]];
+  A.courses.slice().sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || byGT(a, b)).forEach(c => {
+    const x = t[c.id] || { ok: 0, wait: 0, vid: 0 };
+    st.push([c.slot, c.subject, c.group, c.teacher, c.live ? "LIVE" : "", c.video === false ? "X" : "O", x.ok, x.wait, x.vid, c.count || 0, c.capacity || 0]);
+  });
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(st), "현황");
+  X.writeFile(wb, `${stamp()}_수업변경신청.xlsx`);
+}
+
+/* ───────── 시작 ───────── */
+let DB;
+try { DB = FIREBASE_CONFIG.apiKey ? await makeFirebaseDB() : makeDemoDB(); }
+catch (e) { app.innerHTML = `<p class="notice" style="margin:24px">서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</p>`; throw e; }
+const route = () => (location.hash === "#admin" ? startAdmin() : startStudent());
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
