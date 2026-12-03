@@ -54,7 +54,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 .opt.off{cursor:default}
 .opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .opt:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
-.opt:not(.full):not(.off):hover{filter:brightness(.97)}
+
 .opt .bar{position:absolute;left:46px;right:16px;bottom:7px;height:3px;background:#ececec;border-radius:2px;overflow:hidden}
 .opt .bar i{display:block;height:100%;background:var(--teal)}
 .opt.full .bar i{background:var(--red)}
@@ -102,6 +102,7 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .ftag{font-style:normal;font-size:11px;font-weight:800;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px;color:#fff}
 .ftag.c{background:#d9531e}
 .ftag.v{background:var(--teal-ink)}
+.ftag.l{background:var(--red)}
 .wt{display:block;font-size:12px;font-weight:700;color:var(--amber);margin-top:2px}
 .fwait{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #eee}
 .fwait > b{font-size:14px;margin-right:8px}
@@ -114,11 +115,11 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .wbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .opt.full{cursor:default}
 .opt.full > span:nth-of-type(1){color:#777}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 16px}
-.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #cfd6d5;border-radius:12px;padding:11px 12px;background:#fff;min-height:72px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 14px 16px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1.5px solid #cfd6d5;border-radius:12px;padding:11px 12px;background:#fff;min-height:72px;cursor:default}
 .tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .tile:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
-.tn{font-size:16px;font-weight:700;padding-right:26px;line-height:1.35}
+.tn{font-size:17px;font-weight:700;line-height:1.35}
 .ts{font-size:13px;color:var(--sub)}
 .tile.now{border:2px solid var(--teal);background:var(--teal-soft)}
 .tile.now .ts{color:var(--teal-ink);font-weight:700}
@@ -130,6 +131,21 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tile.full .tn{color:#9a9a9a}
 .tn .fullt{margin-left:8px;font-size:13px;color:var(--red);font-weight:700}
 .tile .wbtn{margin-top:4px}
+.tile{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 12px;min-height:88px}
+.tl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;white-space:nowrap}
+.tl .tag{margin:0 4px 0 0;vertical-align:1px}
+.tl{overflow:hidden;flex:1}
+.tn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.modes{display:flex;flex-direction:column;gap:8px;flex:none}
+.mb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:74px;font:inherit;font-size:14px;font-weight:700;border:2px solid #bfc6c5;background:#fff;color:#8a9493;border-radius:999px;padding:4px 10px 4px 5px;cursor:pointer}
+.mb i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#dde2e1;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.mb.on{border-color:var(--teal);color:var(--teal-ink);background:#fff}
+.mb.on i{background:var(--teal)}
+.tile.chg .mb.on{border-color:#d9531e;color:#c2410c}
+.tile.chg .mb.on i{background:#d9531e}
+.mb:not(:disabled):active{transform:scale(.97)}
+.mb:disabled{opacity:.5;cursor:default}
+.mb:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .tile.off{cursor:default}
 .tile.lock{opacity:.5}
 .xnote{float:right;font-weight:700;color:#8a5a00}
@@ -533,21 +549,33 @@ function wbtn(slot, c, on, dis) {
   return `<button type="button" class="wbtn${on ? " on" : ""}" data-w="${slot}" data-c="${c.id}"${dis ? " disabled" : ""} aria-pressed="${on}">${on ? `대기 ${no}${no ? "번" : ""}` : "대기 신청"}</button>`;
 }
 
+/* 선생님 칸 오른쪽: 현장(LIVE) / 영상 선택 */
+function modeBtns(slot, c, checked, vOn, dis) {
+  const live = checked && !vOn, vid = checked && vOn;
+  const pBtn = `<button type="button" class="mb${live ? " on" : ""}" data-p="${slot}" data-val="${c.id}"${dis ? " disabled" : ""} aria-pressed="${live}"><i aria-hidden="true">✓</i>${c.live ? "LIVE" : "현장"}</button>`;
+  let vBtn;
+  if (c.video === false) vBtn = `<button type="button" class="mb" disabled><i aria-hidden="true">✓</i>영상 불가</button>`;
+  else {
+    const lock = dis || (!vid && !S.video[slot] && Object.keys(S.video).length >= VIDEO_MAX);
+    vBtn = `<button type="button" class="mb${vid ? " on" : ""}" data-v="${slot}" data-val="${c.id}"${lock ? " disabled" : ""} aria-pressed="${vid}"><i aria-hidden="true">✓</i>영상</button>`;
+  }
+  return `<span class="modes">${pBtn}${vBtn}</span>`;
+}
+
 /* 선생님 칸 (버튼형 타일) */
 function tileHtml(slot, c, checked, disabled, locked = false) {
   const cnt = c.count || 0, cap = c.capacity || 0, isCur = c.id === curId(slot);
   const full = cnt >= cap && !isCur && !checked, waiting = S.waits[slot] === c.id;
   const v = checked && S.video[slot];
   const sub = S.busy === slot && (checked || waiting) ? "처리 중…"
-    : isCur ? "현재 수업" : checked ? "선택됨" : full ? "" : `잔여 ${cap - cnt}석`;
+    : isCur ? "현재 수업" : checked ? "선택됨" : full ? "" : locked && S.settings.crossStart ? `${hm(S.settings.crossStart)}부터 신청 가능` : `잔여 ${cap - cnt}석`;
   const cls = ["tile", isCur ? "now" : "", checked && !isCur ? "chg" : "", full ? "full" : "", disabled ? "off" : "", locked ? "lock" : ""].filter(Boolean).join(" ");
-  return `<label class="${cls}">
-    <input type="radio" name="${slot}" value="${c.id}"${checked ? " checked" : ""}${disabled || full ? " disabled" : ""}>
-    ${checked ? `<span class="ck" aria-hidden="true">✓</span>` : ""}
-    <span class="tn">${esc(c.teacher)}${c.live ? `<em class="tag live">LIVE</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}${full ? `<span class="fullt">마감</span>` : ""}</span>
+  return `<div class="${cls}">
+    <span class="tl"><span class="tn">${esc(c.teacher)}${full ? `<span class="fullt">마감</span>` : ""}</span>
     ${sub ? `<span class="ts">${sub}</span>` : ""}
-    ${full ? wbtn(slot, c, waiting, disabled) : ""}
-  </label>`;
+    ${full ? wbtn(slot, c, waiting, disabled) : ""}</span>
+    ${full || locked ? "" : modeBtns(slot, c, checked, !!S.video[slot], disabled)}
+  </div>`;
 }
 
 function slotsHtml(ws, dis) {
@@ -593,16 +621,10 @@ function summaryHtml() {
     const teacher = c ? c.teacher : curT;
     if (!teacher) return "";
     const v = !!S.video[s];
-    let btn;
-    if (!videoOk(courseOf(s, S.picks[s] || ""))) btn = `<span class="vt no">영상 불가</span>`;
-    else {
-      const lock = !ws.open || !!S.busy || (!v && vcount >= VIDEO_MAX);
-      btn = `<button type="button" class="vt${v ? " on" : ""}" data-vs="${s}"${lock ? " disabled" : ""} aria-pressed="${v}">${v ? "영상 대체됨 ✓" : "영상 대체"}</button>`;
-    }
+    const live = !v && (c ? !!c.live : !!courseOf(s, "")?.live);
     return `<div class="fin${c ? " chg" : ""}${v ? " vid" : ""}">
       <span class="sub">${esc(slotTitle(s, S.courses))}</span>
-      <b>${esc(teacher)}${c ? `<em class="ftag c">변경</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}</b>
-      ${btn}
+      <b>${esc(teacher)}${c ? `<em class="ftag c">변경</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}${live ? `<em class="ftag l">LIVE</em>` : ""}</b>
     </div>`;
   }).join("");
   const wslots = TABS.flatMap(t => t.slots).filter(s => S.app?.waits?.[s]);
@@ -650,10 +672,29 @@ function renderForm() {
   $("#picks").addEventListener("change", e => {
     const t = e.target;
     if (t.type !== "radio") return;
-    const slot = t.name, val = norm(slot, t.value);
-    commit(slot, "class", () => { S.picks[slot] = val; if (S.waits[slot] === t.value) delete S.waits[slot]; });
+    const slot = t.name, val = norm(slot, t.value), hadV = !!S.video[slot];
+    commit(slot, hadV ? "both" : "class", () => { S.picks[slot] = val; delete S.video[slot]; if (S.waits[slot] === t.value) delete S.waits[slot]; });
   });
   $("#picks").addEventListener("click", e => {
+    const pb = e.target.closest("[data-p]");
+    if (pb) {
+      e.preventDefault();
+      if (pb.disabled || S.busy) return;
+      const slot = pb.dataset.p, val = norm(slot, pb.dataset.val), same = (S.picks[slot] || "") === val;
+      if (same && !S.video[slot]) return;
+      return commit(slot, same ? "video" : S.video[slot] ? "both" : "class", () => { S.picks[slot] = val; delete S.video[slot]; });
+    }
+    const vb = e.target.closest("[data-v]");
+    if (vb) {
+      e.preventDefault();
+      if (vb.disabled || S.busy) return;
+      const slot = vb.dataset.v, val = norm(slot, vb.dataset.val);
+      const same = (S.picks[slot] || "") === val;
+      if (same && S.video[slot]) return;
+      if (!S.video[slot] && Object.keys(S.video).length >= VIDEO_MAX)
+        return toast(`영상 대체는 최대 ${VIDEO_MAX}과목까지입니다. 다른 과목의 영상 선택을 먼저 해제해 주세요.`, true);
+      return commit(slot, same ? "video" : "both", () => { S.picks[slot] = val; S.video[slot] = true; });
+    }
     const w = e.target.closest("[data-w]");
     if (w) {
       e.preventDefault();
@@ -663,12 +704,7 @@ function renderForm() {
       return commit(slot, S.waits[slot] ? "movewait" : "wait", () => { S.waits[slot] = cid; });
     }
   });
-  $("#summary").addEventListener("click", e => {
-    const b = e.target.closest("[data-vs]");
-    if (!b || b.disabled || S.busy) return;
-    const slot = b.dataset.vs;
-    commit(slot, "video", () => { if (S.video[slot]) delete S.video[slot]; else S.video[slot] = true; });
-  });
+
 }
 
 function repaint() {
@@ -707,7 +743,7 @@ async function commit(slot, kind, apply) {
     syncFromApp();
     const c = S.app.choices[slot], v = S.app.video?.[slot], w = S.app.waits?.[slot];
     let msg = "";
-    if (kind === "class") msg = !c ? "현재 수업으로 되돌렸습니다." : `${c.teacher} 선생님 수업으로 변경되었습니다.`;
+    if (kind === "class" || kind === "both") msg = !c ? "현재 수업으로 되돌렸습니다." : `${c.teacher} 선생님 수업으로 변경되었습니다.`;
     if (kind === "wait" || kind === "movewait") msg = `${w.teacher} 선생님 수업 대기 ${w.waitNo}번으로 신청했습니다.` + (kind === "movewait" ? " 이전 대기는 취소되었습니다." : "");
     if (kind === "unwait") msg = "대기 신청을 취소했습니다.";
     if (kind === "video" || kind === "both" || dropped) msg += (msg ? " " : "") + (v ? "영상 수업으로 지정했습니다." : dropped ? "이 수업은 영상 대체가 안 되어 영상 선택을 해제했습니다." : "영상 수업을 해제했습니다.");
