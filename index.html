@@ -68,6 +68,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 .toast.show{opacity:1}
 .toast.err{background:var(--red)}
 main.form{padding-bottom:90px}
+/* 학생 화면: 글자 선택·복사 막기 (입력칸 제외) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.fin{cursor:pointer;transition:transform .1s}
+.fin:active{transform:scale(.97)}
+.fin:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.slot.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--teal)}100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.slot.flash{animation:none}}
 .opt.now{background:var(--teal-soft)}
 .opt.on.chg,.opt.xg.on.chg{background:#ffe4d6}
 .opt.chg input{accent-color:#d9531e}
@@ -145,6 +154,8 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tile.chg .mb.on i{background:#d9531e}
 .mb:not(:disabled):active{transform:scale(.97)}
 .mb:disabled{opacity:.5;cursor:default}
+.mb.no{border-style:dashed}
+.mb.no s{text-decoration-thickness:2px}
 .mb:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .tile.off{cursor:default}
 .tile.lock{opacity:.5}
@@ -558,7 +569,7 @@ function modeBtns(slot, c, checked, vOn, dis) {
   const live = checked && !vOn, vid = checked && vOn;
   const pBtn = `<button type="button" class="mb${live ? " on" : ""}" data-p="${slot}" data-val="${c.id}"${dis ? " disabled" : ""} aria-pressed="${live}"><i aria-hidden="true">✓</i>${c.live ? "LIVE" : "현장"}</button>`;
   let vBtn;
-  if (c.video === false) vBtn = `<button type="button" class="mb" disabled><i aria-hidden="true">✓</i>영상 불가</button>`;
+  if (c.video === false) vBtn = `<button type="button" class="mb no" disabled aria-label="영상 불가"><i aria-hidden="true">✕</i><s>영상</s></button>`;
   else {
     const lock = dis || (!vid && !S.video[slot] && Object.keys(S.video).length >= VIDEO_MAX);
     vBtn = `<button type="button" class="mb${vid ? " on" : ""}" data-v="${slot}" data-val="${c.id}"${lock ? " disabled" : ""} aria-pressed="${vid}"><i aria-hidden="true">✓</i>영상</button>`;
@@ -593,7 +604,7 @@ function slotsHtml(ws, dis) {
     if (!list.length) return "";
     const pick = S.picks[slot] || "", cid = curId(slot);
     list.sort((a, b) => (b.id === cid) - (a.id === cid));
-    return `<section class="slot">
+    return `<section class="slot" id="sec-${slot}">
       <h2>${esc(slotTitle(slot, S.courses))}</h2>
       <div class="tiles">
       ${list.filter(c => c.group === st.group).map(c => tileHtml(slot, c, (pick || curId(slot)) === c.id, dis)).join("")}
@@ -626,7 +637,7 @@ function summaryHtml() {
     if (!teacher) return "";
     const v = !!S.video[s];
     const live = !v && (c ? !!c.live : !!courseOf(s, "")?.live);
-    return `<div class="fin${c ? " chg" : ""}${v ? " vid" : ""}">
+    return `<div class="fin${c ? " chg" : ""}${v ? " vid" : ""}" data-goto="${s}" role="button" tabindex="0">
       <span class="sub">${esc(slotTitle(s, S.courses))}</span>
       <b>${esc(teacher)}${c ? `<em class="ftag c">변경</em>` : ""}${v ? `<em class="ftag v">영상</em>` : ""}${live ? `<em class="ftag l">LIVE</em>` : ""}</b>
     </div>`;
@@ -668,6 +679,19 @@ function renderForm() {
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>`;
 
+  const goto = slot => {
+    const t = TABS.find(x => x.slots.includes(slot)); if (!t) return;
+    if (S.tab !== t.key) { S.tab = t.key; repaint(); }
+    const sec = document.getElementById("sec-" + slot); if (!sec) return;
+    const y = sec.getBoundingClientRect().top + window.scrollY - ($(".tabbar")?.offsetHeight || 0) - 8;
+    window.scrollTo({ top: y, behavior: "smooth" });
+    sec.classList.remove("flash"); void sec.offsetWidth; sec.classList.add("flash");
+  };
+  $("#summary").addEventListener("click", e => { const f = e.target.closest("[data-goto]"); if (f) goto(f.dataset.goto); });
+  $("#summary").addEventListener("keydown", e => {
+    const f = e.target.closest("[data-goto]");
+    if (f && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goto(f.dataset.goto); }
+  });
   $("#tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-t]"); if (!b) return;
     S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
