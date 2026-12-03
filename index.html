@@ -156,7 +156,7 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;white-space:nowrap}
 .tl .tag{margin:0 4px 0 0;vertical-align:1px}
 .tl{overflow:hidden;flex:1}
-.tn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tn{max-width:100%}
 .modes{display:flex;flex-direction:column;gap:8px;flex:none}
 .mb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:64px;font:inherit;font-size:13px;font-weight:400;border:1px solid #bfc6c5;background:#fff;color:#8a9493;border-radius:999px;padding:4px 9px 4px 4px;cursor:pointer}
 .mb i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#dde2e1;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
@@ -170,8 +170,8 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .mb.dis{opacity:.5;cursor:default}
 .tile.lock{cursor:default}
 .tn{display:flex;align-items:center;gap:3px}
-.tn .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.lv{flex:none;font-style:normal;font-size:8px;font-weight:800;line-height:1;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:2px 4px}
+.tn .nm{white-space:nowrap}
+.lv{align-self:flex-start;font-style:normal;font-size:8px;font-weight:800;line-height:1;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:2px 4px}
 .tn .fullt{margin-left:2px}
 .tile.fail{animation:shake .45s ease,failbg 1.6s ease}
 @keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
@@ -185,8 +185,7 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tiles .xhead{grid-column:1/-1;border:0;border-radius:8px;margin:4px 0 0;padding:6px 10px}
 .fin > b{display:flex;align-items:center;flex-wrap:wrap;gap:2px 3px;margin:1px 0 6px;white-space:nowrap}
 .fin > b .ftag{margin-left:2px;font-size:10px;padding:1px 4px}
-.fin.vid{box-shadow:inset 0 0 0 2px var(--teal-ink);background:#d3ece9}
-.fin.vid.chg{background:#ffe4d6}
+
 .vt{font:inherit;font-size:11px;font-weight:700;border:1.5px solid var(--teal-ink);color:var(--teal-ink);border-radius:999px;padding:2px 7px;white-space:nowrap;background:#fff;cursor:pointer;display:inline-block}
 .vt.on{background:var(--teal-ink);color:#fff}
 .vt:disabled,.vt.no{border-color:#ccc;color:#aaa;cursor:default}
@@ -255,7 +254,7 @@ th{background:#fafafa;font-weight:700;color:var(--sub)}
    관리자 화면: 주소 끝에 #admin                                        */
 const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "", appId: "" };
 const ADMIN_PIN = "0000";   // 임시. 실제 운영 전 Firebase 로그인으로 교체
-const TEST_ID = "9999";     // 구축 중 테스트용: 로그인 없이 이 학번으로 바로 들어감. 운영 전 "" 로 비우기
+const LOGIN_KEY = "cc_login";   // 태블릿(브라우저)에 로그인 기억하는 저장 이름
 const SLOTS = ["국어1", "국어2", "국어3", "수학1", "수학2", "수학3", "영어", "통합과학1", "통합과학2", "통합사회1", "통합사회2"];
 const VIDEO_MAX = 4;
 // 상단 탭 구성 (구분 열 이름 기준). 수학은 수Ⅰ, 수Ⅱ, 미적/확통 순으로 표시
@@ -381,7 +380,15 @@ async function makeFirebaseDB() {
   const V = "10.12.2";
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
   const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
-  const db = F.getFirestore(initializeApp(FIREBASE_CONFIG));
+  const FN = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-functions.js`);
+  const fbApp = initializeApp(FIREBASE_CONFIG);
+  const db = F.getFirestore(fbApp);
+  const fns = FN.getFunctions(fbApp, "asia-northeast3");
+  const call = async (name, data) => {
+    try { return (await FN.httpsCallable(fns, name)(data)).data; }
+    catch (e) { throw new Error(e.message || "서버에 연결하지 못했습니다."); }
+  };
+  let token = "";
   const ref = (c, id) => F.doc(db, c, id);
   const one = async (c, id) => { const s = await F.getDoc(ref(c, id)); return s.exists() ? s.data() : null; };
   let catalog = null;
@@ -405,7 +412,10 @@ async function makeFirebaseDB() {
     demo: false,
     async getSettings() { return (await one("cc_settings", "current")) || {}; },
     async saveSettings(v) { await F.setDoc(ref("cc_settings", "current"), v, { merge: true }); },
-    async getStudent(id) { const d = await one("cc_students", id); return d ? { id, ...d } : null; },
+    // 학번+생년월일 확인은 서버에서 (학생 정보 문서는 학생이 직접 읽을 수 없음)
+    async login(id, birth) { const r = await call("login", { id, birth }); token = r.token; return r; },
+    async resume(t) { const r = await call("me", { token: t }); token = t; return r; },
+    logout() { token = ""; },
     async getCourses() { const [cat, cnt] = await Promise.all([getCatalog(), one("cc_counts", "current")]); return merge(cat, cnt?.counts); },
     async getCounts() { return (await one("cc_counts", "current"))?.counts || {}; },
     watchFull: cb => F.onSnapshot(ref("cc_status", "current"), s => cb(s.data()?.full || {})),
@@ -423,7 +433,7 @@ async function makeFirebaseDB() {
     },
     async getApplication(id) { return await one("cc_applications", id); },
     async listApplications() { return (await F.getDocs(F.collection(db, "cc_applications"))).docs.map(d => d.data()); },
-    submit: (st, picks, video, waits) => request({ type: "submit", st: { id: st.id, name: st.name, ban: st.ban || "", group: st.group || "", curIds: st.curIds || {} }, picks, video, waits }),
+    submit: (st, picks, video, waits) => request({ type: "submit", token, st: { id: st.id }, picks, video, waits }),
     assignWait: (studentId, slot) => request({ type: "assign", studentId, slot })
   };
 }
@@ -464,9 +474,9 @@ function makeDemoDB() {
   });
   const cur = g => ({ ...Object.fromEntries(Object.entries(T).map(([s, [, l]]) => [s, l[1][0]]))});
   const students = {
-    "9999": { name: "테스트", ban: "테스트반", group: "A", current: cur("A") },
-    "26001": { name: "김민준", ban: "1반", group: "A", current: cur("A") },
-    "26002": { name: "이서연", ban: "3반", group: "B", current: cur("B") }
+    "9999": { name: "테스트", ban: "테스트반", group: "A", birth: "080101", current: cur("A") },
+    "26001": { name: "김민준", ban: "1반", group: "A", birth: "080315", current: cur("A") },
+    "26002": { name: "이서연", ban: "3반", group: "B", birth: "081120", current: cur("B") }
   };
   const apps = {};
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -482,7 +492,17 @@ function makeDemoDB() {
     demo: true,
     getSettings: async () => clone(settings),
     saveSettings: async v => Object.assign(settings, v),
-    getStudent: async id => students[id] ? { id, ...clone(students[id]) } : null,
+    login: async (id, birth) => {
+      const st = students[id];
+      if (!st || st.birth !== birth) throw new Error("학번 또는 생년월일이 맞지 않습니다.");
+      return { token: "demo-" + id, student: { id, ...clone(st) }, app: apps[id] ? clone(apps[id]) : null };
+    },
+    resume: async t => {
+      const id = String(t).replace("demo-", "");
+      if (!students[id]) throw new Error("다시 로그인해 주세요.");
+      return { student: { id, ...clone(students[id]) }, app: apps[id] ? clone(apps[id]) : null };
+    },
+    logout() {},
     getCourses: async () => clone(courses),
     getCounts: async () => Object.fromEntries(courses.map(c => [c.id, { count: c.count || 0, waitCount: c.waitCount || 0, waitActive: c.waitActive || 0 }])),
     watchFull: cb => { const f = () => cb(Object.fromEntries(courses.filter(c => (c.count || 0) >= (c.capacity || 0)).map(c => [c.id, true]))); fullSubs.add(f); f(); return () => fullSubs.delete(f); },
@@ -521,16 +541,23 @@ const S = { student: null, courses: [], settings: {}, app: null, picks: {}, vide
 // 디멤버 버튼 링크 예: .../?id=2580  (이름까지 넘기면 &name=테스트 → 자동 로그인)
 const QS = new URLSearchParams(location.search);
 const URL_ID = (QS.get("id") || "").trim();
-const URL_NAME = (QS.get("name") || "").trim();
-let autoTried = false;
+
+
+const loadLogin = () => { try { return JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) { return null; } };
+const saveLogin = v => { try { v ? localStorage.setItem(LOGIN_KEY, JSON.stringify(v)) : localStorage.removeItem(LOGIN_KEY); } catch (e) {} };
+async function enter(r) {
+  S.student = r.student; S.app = r.app || null;
+  S.courses = await DB.getCourses();
+  syncFromApp();
+}
 
 async function startStudent() {
   document.body.className = "";
   S.settings = await DB.getSettings();
-  if (!S.student && TEST_ID && !URL_ID) {
-    S.student = (await DB.getStudent(TEST_ID)) || { id: TEST_ID, name: "테스트", ban: "테스트반", group: "A", current: {} };
-    [S.courses, S.app] = await Promise.all([DB.getCourses(), DB.getApplication(TEST_ID)]);
-    syncFromApp();
+  // 이 태블릿에 로그인이 기억되어 있으면 바로 들어감 (주소의 ?id= 가 다른 학번이면 다시 로그인)
+  const saved = !S.student && loadLogin();
+  if (saved?.token && (!URL_ID || URL_ID === saved.id)) {
+    try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
   }
   S.student ? renderForm() : renderLogin();
 }
@@ -544,31 +571,27 @@ function renderLogin() {
     ${periodHtml(S.settings)}
   </div></header>
   <main class="wrap">
-    ${DB.demo ? `<p class="demo">예시 화면입니다. 학번 26001 / 이름 김민준(A그룹) 또는 26002 / 이서연(B그룹)으로 들어가 보세요.</p>` : ""}
+    ${DB.demo ? `<p class="demo">예시 화면입니다. 학번 9999 / 생년월일 080101 로 들어가 보세요. (26001 / 080315, 26002 / 081120 도 있습니다)</p>` : ""}
     <form id="login" class="card" autocomplete="off">
       <label class="field">학번<input type="text" name="sid" inputmode="numeric" required></label>
-      <label class="field">이름<input type="text" name="sname" required></label>
+      <label class="field">생년월일 6자리<input type="password" name="birth" inputmode="numeric" maxlength="6" placeholder="예: 080315" required></label>
       <button class="btn primary block" type="submit">신청 화면 열기</button>
+      <p class="small" style="margin:10px 0 0">한 번 들어오면 이 태블릿에서는 다음부터 바로 열립니다.</p>
       <p class="err" id="err"></p>
     </form>
     ${S.settings.notice ? `<section class="notice">${esc(S.settings.notice).replace(/\n/g, "<br>")}</section>` : ""}
   </main>`;
   const lf = $("#login").elements;
-  if (URL_ID) {
-    lf.sid.value = URL_ID; lf.sid.readOnly = true;
-    if (URL_NAME && !autoTried) { autoTried = true; lf.sname.value = URL_NAME; $("#login").requestSubmit(); }
-    else lf.sname.focus();
-  }
+  if (URL_ID) { lf.sid.value = URL_ID; lf.birth.focus(); }
   $("#login").onsubmit = async e => {
     e.preventDefault();
-    const f = e.target, id = f.elements.sid.value.trim(), name = f.elements.sname.value.trim().replace(/\s/g, "");
-    const btn = f.querySelector("button"); btn.disabled = true;
+    const id = lf.sid.value.trim(), birth = lf.birth.value.replace(/\D/g, "");
+    if (birth.length !== 6) return $("#err").textContent = "생년월일을 6자리로 입력해 주세요. (예: 2008년 3월 15일 → 080315)";
+    const btn = e.target.querySelector("button"); btn.disabled = true;
     try {
-      const st = await DB.getStudent(id);
-      if (!st || (st.name || "").replace(/\s/g, "") !== name) throw new Error("학번과 이름이 맞는 학생이 없습니다. 다시 확인해 주세요.");
-      S.student = st;
-      [S.courses, S.app] = await Promise.all([DB.getCourses(), DB.getApplication(id)]);
-      syncFromApp();
+      const r = await DB.login(id, birth);
+      saveLogin({ id, token: r.token });
+      await enter(r);
       renderForm();
     } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
   };
@@ -623,7 +646,7 @@ function tileHtml(slot, c, checked, disabled, locked = false) {
   const cls = ["tile", isCur ? "now" : "", checked && !isCur ? "chg" : "", full ? "full" : "", disabled ? "off" : "", locked ? "lock" : ""].filter(Boolean).join(" ");
   const lockWhy = locked && S.settings.crossStart ? ` data-why="타 그룹 신청은 ${esc(fmt(S.settings.crossStart))}부터 가능합니다."` : "";
   return `<div class="${cls}" data-id="${c.id}"${lockWhy}>
-    <span class="tl"><span class="tn"><span class="nm">${esc(c.teacher)}</span>${c.live ? `<em class="lv">LIVE</em>` : ""}</span>
+    <span class="tl"><span class="tn"><span class="nm">${esc(c.teacher)}</span></span>${c.live ? `<em class="lv">LIVE</em>` : ""}
     ${sub ? `<span class="ts">${sub}</span>` : ""}
 </span>
     ${locked ? "" : modeBtns(slot, c, checked, !!S.video[slot], disabled, seatFull ? wbtn(slot, c, waiting, disabled) : "")}
@@ -707,7 +730,7 @@ function renderForm() {
       <p class="hint">${dis ? "지금은 신청 시간이 아닙니다. 이 화면을 켜 두면 신청 시간에 자동으로 열립니다."
         : ws.cross ? "추가·타 그룹 신청 시간입니다. 타 그룹 수업을 고르면 같은 시간대의 다른 과목도 함께 바뀔 수 있습니다."
         : "현장 또는 영상 버튼을 누르는 즉시 선착순으로 신청됩니다."}</p>
-      <button class="link" id="out">나가기</button></div>
+      <button class="link" id="out">로그아웃</button></div>
     <section class="summary" id="summary">${summaryHtml()}</section>
     <div class="tabbar">
       <div class="stabs" role="tablist" id="tabs">${tabsHtml()}</div>
@@ -733,7 +756,11 @@ function renderForm() {
     const b = e.target.closest("[data-t]"); if (!b) return;
     S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
   });
-  $("#out").onclick = () => { S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null; renderLogin(); };
+  $("#out").onclick = async () => {
+    if (!await dlg("로그아웃하시겠습니까?", "다음에 들어올 때 학번과 생년월일을 다시 입력해야 합니다.", "로그아웃", "취소")) return;
+    S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null;
+    saveLogin(null); DB.logout(); renderLogin();
+  };
   $("#picks").addEventListener("change", e => {
     const t = e.target;
     if (t.type !== "radio") return;
