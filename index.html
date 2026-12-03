@@ -68,6 +68,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 .toast.show{opacity:1}
 .toast.err{background:var(--red)}
 main.form{padding-bottom:90px}
+.whor{display:flex;align-items:center;gap:14px}
+#lockbox{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lockbtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;border:1.5px solid #bfc6c5;background:#fff;color:#6b7473;border-radius:999px;padding:5px 14px 5px 10px;cursor:pointer}
+.lockbtn.on{background:#1f2424;border-color:#1f2424;color:#fff}
+.lockbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.lockt{font-size:11px;color:var(--sub);white-space:nowrap}
+#picks.locked .tile{opacity:.55}
 dialog.ask{border:0;border-radius:16px;padding:24px 24px 18px;width:min(420px,calc(100% - 32px));box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink);text-align:center}
 dialog.ask::backdrop{background:rgba(20,30,30,.45)}
 .aq{margin:0 0 8px;font-size:19px;font-weight:800}
@@ -308,6 +315,7 @@ function slotTitle(slot, courses) {
 
 /* 신청 처리(정원·대기) — 데모와 Firebase가 같은 로직을 씁니다 */
 function computeSubmit(st, prev, picks, courses, video = {}, waits = {}) {
+  if (prev?.lock?.on) throw Object.assign(new Error("잠금을 해제해 주세요."), { code: "LOCKED" });
   const now = Date.now(), prevC = prev?.choices || {}, prevW = prev?.waits || {}, prevV = prev?.video || {}, cur = st.curIds || prev?.curIds || {};
   const choices = {}, wout = {}, deltas = {};
   const d = id => (deltas[id] ??= { count: 0, waitCount: 0, waitActive: 0 });
@@ -348,7 +356,15 @@ function computeSubmit(st, prev, picks, courses, video = {}, waits = {}) {
       }
     }
   }
-  return { app: { studentId: st.id, name: st.name, ban: st.ban || "", group: st.group || "", choices, waits: wout, video, curIds: cur, updatedAt: now }, deltas };
+  return { app: { studentId: st.id, name: st.name, ban: st.ban || "", group: st.group || "", choices, waits: wout, video, curIds: cur, lock: prev?.lock || null, updatedAt: now }, deltas };
+}
+
+/* 학생 전체 잠금: 잠그면 신청 내용을 바꿀 수 없음 (일시 기록) */
+function computeLock(st, prev, on) {
+  const now = Date.now(), lock = { ...(prev?.lock || {}), on: !!on };
+  if (on) lock.lockedAt = now; else lock.unlockedAt = now;
+  const base = prev || { studentId: st.id, name: st.name, ban: st.ban || "", group: st.group || "", choices: {}, waits: {}, video: {}, curIds: st.curIds || {} };
+  return { app: { ...base, lock, updatedAt: now }, deltas: {} };
 }
 
 /* 관리자 대기 배정: 대기 수업으로 교체하고 원래 자리 반납 */
@@ -434,7 +450,8 @@ async function makeFirebaseDB() {
     async getApplication(id) { return await one("cc_applications", id); },
     async listApplications() { return (await F.getDocs(F.collection(db, "cc_applications"))).docs.map(d => d.data()); },
     submit: (st, picks, video, waits) => request({ type: "submit", token, st: { id: st.id }, picks, video, waits }),
-    assignWait: (studentId, slot) => request({ type: "assign", studentId, slot })
+    assignWait: (studentId, slot) => request({ type: "assign", studentId, slot }),
+    setLock: (st, on) => request({ type: "lock", token, st: { id: st.id }, on })
   };
 }
 
@@ -518,6 +535,7 @@ function makeDemoDB() {
       notify();
       return clone(a);
     },
+    setLock: async (st, on) => { const { app: a } = computeLock(st, apps[st.id] || null, on); apps[st.id] = a; return clone(a); },
     assignWait: async (studentId, slot) => {
       const map = Object.fromEntries(courses.map(c => [c.id, c]));
       if (!apps[studentId]) throw new Error("신청 기록이 없습니다.");
@@ -715,6 +733,15 @@ function vinfoHtml() {
   return `영상 대체 <b class="vcount">${picked.length}</b> / ${VIDEO_MAX}과목${names ? `<span class="vlist">${esc(names)}</span>` : ""}`;
 }
 
+/* 자물쇠 버튼 */
+const LOCK_SVG = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="${on ? "M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" : "M8.2 10.5V7.8a3.8 3.8 0 0 1 7.4-1.2"}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+function lockHtml() {
+  const l = S.app?.lock, on = !!l?.on;
+  const when = on && l.lockedAt ? `잠금 ${fmt(l.lockedAt)}` : !on && l?.unlockedAt ? `해제 ${fmt(l.unlockedAt)}` : "";
+  return `<button type="button" class="lockbtn${on ? " on" : ""}" id="lock" aria-pressed="${on}">${LOCK_SVG(on)}<span>${on ? "잠금 중" : "잠금"}</span></button>${when ? `<small class="lockt">${when}</small>` : ""}`;
+}
+const isLocked = () => !!S.app?.lock?.on;
+
 function renderForm() {
   const st = S.student, ws = windowState(S.settings), dis = !ws.open;
   S.lastState = ws.open + "|" + !!ws.cross;
@@ -730,12 +757,12 @@ function renderForm() {
       <p class="hint">${dis ? "지금은 신청 시간이 아닙니다. 이 화면을 켜 두면 신청 시간에 자동으로 열립니다."
         : ws.cross ? "추가·타 그룹 신청 시간입니다. 타 그룹 수업을 고르면 같은 시간대의 다른 과목도 함께 바뀔 수 있습니다."
         : "현장 또는 영상 버튼을 누르는 즉시 선착순으로 신청됩니다."}</p>
-      <button class="link" id="out">로그아웃</button></div>
+      <div class="whor"><span id="lockbox">${lockHtml()}</span><button class="link" id="out">로그아웃</button></div></div>
     <section class="summary" id="summary">${summaryHtml()}</section>
     <div class="tabbar">
       <div class="stabs" role="tablist" id="tabs">${tabsHtml()}</div>
     </div>
-    <form id="picks" onsubmit="return false">${slotsHtml(ws, dis)}</form>
+    <form id="picks" class="${isLocked() ? "locked" : ""}" onsubmit="return false">${slotsHtml(ws, dis)}</form>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>`;
 
@@ -756,6 +783,15 @@ function renderForm() {
     const b = e.target.closest("[data-t]"); if (!b) return;
     S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
   });
+  $("#lockbox").addEventListener("click", async e => {
+    if (!e.target.closest("#lock") || S.busy) return;
+    const on = !isLocked();
+    if (on && !await dlg("신청 내용을 잠그시겠습니까?", "잠그면 해제하기 전까지 수업을 바꿀 수 없습니다.", "잠금", "취소")) return;
+    S.busy = "lock";
+    try { S.app = await DB.setLock(S.student, on); syncFromApp(); toast(on ? "신청 내용을 잠갔습니다." : "잠금을 해제했습니다."); }
+    catch (err) { toast(err.message || "처리하지 못했습니다.", true); }
+    S.busy = null; repaint();
+  });
   $("#out").onclick = async () => {
     if (!await dlg("로그아웃하시겠습니까?", "다음에 들어올 때 학번과 생년월일을 다시 입력해야 합니다.", "로그아웃", "취소")) return;
     S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null;
@@ -768,6 +804,10 @@ function renderForm() {
     commit(slot, hadV ? "both" : "class", () => { S.picks[slot] = val; delete S.video[slot]; if (S.waits[slot] === t.value) delete S.waits[slot]; });
   });
   $("#picks").addEventListener("click", e => {
+    if (isLocked() && e.target.closest("[data-p],[data-v],[data-w],[data-why]")) {
+      e.preventDefault();
+      return dlg("잠금을 해제해 주세요.", "잠금 상태에서는 수업을 신청하거나 바꿀 수 없습니다.<br>위쪽 자물쇠 버튼을 눌러 해제할 수 있습니다.");
+    }
     const wy = e.target.closest("[data-why]");
     if (wy) { e.preventDefault(); return toast(wy.dataset.why, true); }
     const pb = e.target.closest("[data-p]");
@@ -815,6 +855,8 @@ function repaint() {
   f.innerHTML = slotsHtml(ws, !ws.open || !!S.busy);
   const tb = $("#tabs"); if (tb) tb.innerHTML = tabsHtml();
   const sm = $("#summary"); if (sm) sm.innerHTML = summaryHtml();
+  const lb = $("#lockbox"); if (lb) lb.innerHTML = lockHtml();
+  f.classList.toggle("locked", isLocked());
 }
 /* 공통 대화상자: buttons 없으면 확인 한 개짜리 알림 */
 function dlg(title, sub, ok = "확인", cancel = "") {
@@ -900,6 +942,9 @@ async function commit(slot, kind, apply) {
         const w = S.app.waits[slot];
         notice = ["마감되어 대기 신청되었습니다.", `${esc(w.teacher)} 선생님 수업 대기 ${w.waitNo}번<br>${WAIT_NOTE}`];
       } catch (e2) { syncFromApp(); toast(e2.message || "처리하지 못했습니다. 다시 눌러 주세요.", true); }
+    } else if (err.code === "LOCKED") {
+      try { const r = await DB.resume?.(loadLogin()?.token); if (r?.app) { S.app = r.app; syncFromApp(); } } catch (e) {}
+      notice = ["잠금을 해제해 주세요.", "잠금 상태에서는 수업을 신청하거나 바꿀 수 없습니다."];
     } else toast(err.message || "처리하지 못했습니다. 다시 눌러 주세요.", true);
     if (err.code === "FULL" && S.full) S.full = { ...S.full, [err.courseId]: true };   // 바로 '마감'과 '대기 신청'이 보이게
   }
