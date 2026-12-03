@@ -73,6 +73,11 @@ dialog.ask::backdrop{background:rgba(20,30,30,.45)}
 .aq{margin:0 0 8px;font-size:19px;font-weight:800}
 .as{margin:0 0 20px;font-size:14px;color:var(--sub);line-height:1.5}
 .as b{color:#c2410c}
+.aq .hl{color:#8a5a00}
+.wcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;text-align:left}
+.wcmp > span{background:#fff8e6;border-radius:10px;padding:9px 11px;font-size:13px;color:var(--ink);line-height:1.5}
+.wcmp > span:only-child{grid-column:1/-1}
+.wcmp b{color:#8a5a00}
 .ab{display:flex;gap:8px}
 .ab .btn{flex:1;padding:12px}
 /* 학생 화면: 글자 선택·복사 막기 (입력칸 제외) */
@@ -125,8 +130,8 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .chip{font-size:13px;border-radius:8px;padding:5px 10px}
 .chip.w{background:#fff1cc;color:#6b4a00}
 .chip b{font-weight:800;margin-right:2px}
-.wbtn{font:inherit;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;border:1.5px solid #b7791f;background:#fff;color:#8a5a00;cursor:pointer;white-space:nowrap}
-.wbtn.on{font-weight:800}
+.wbtn{font:inherit;font-size:13px;font-weight:700;min-width:64px;padding:5px 9px;border-radius:999px;border:1.5px solid #b7791f;background:#fff;color:#8a5a00;cursor:pointer;white-space:nowrap}
+.wbtn.on{font-weight:800;background:#f6c453;border-color:#f6c453;color:#5a3b00}
 .wbtn:disabled{border-color:#ccc;color:#aaa;cursor:default}
 .wbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .opt.full{cursor:default}
@@ -136,14 +141,14 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .tile:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .tn{font-size:17px;font-weight:700;line-height:1.35}
-.ts{font-size:13px;color:var(--sub)}
+.ts{font-size:13px;color:var(--sub);line-height:1.35}
 .tile.now{border:2px solid var(--teal);background:var(--teal-soft)}
 .tile.now .ts{color:var(--teal-ink);font-weight:700}
 .tile.chg{border:2px solid #d9531e;background:#ffe4d6}
 .tile.chg .ts{color:#c2410c;font-weight:800}
 .ck{position:absolute;top:8px;right:9px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .tile.chg .ck{background:#d9531e}
-.tile.full{background:#f4f4f4;border-color:#e2e2e2;cursor:default}
+.tile.full{background:#f7f7f7;border-color:#e2e2e2;cursor:default}
 .tile.full .tn{color:#9a9a9a}
 .tn .fullt{margin-left:8px;font-size:13px;color:var(--red);font-weight:700}
 .tile .wbtn{margin-top:4px}
@@ -153,7 +158,7 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .tl{overflow:hidden;flex:1}
 .tn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .modes{display:flex;flex-direction:column;gap:8px;flex:none}
-.mb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:74px;font:inherit;font-size:14px;font-weight:700;border:2px solid #bfc6c5;background:#fff;color:#8a9493;border-radius:999px;padding:4px 10px 4px 5px;cursor:pointer}
+.mb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:64px;font:inherit;font-size:13px;font-weight:400;border:1px solid #bfc6c5;background:#fff;color:#8a9493;border-radius:999px;padding:4px 9px 4px 4px;cursor:pointer}
 .mb i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#dde2e1;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .mb.on{border-color:var(--teal);color:var(--teal-ink);background:#fff}
 .mb.on i{background:var(--teal)}
@@ -162,6 +167,16 @@ body.wide .who{display:grid;grid-template-columns:auto 1fr auto;align-items:cent
 .mb:not(:disabled):active{transform:scale(.97)}
 .mb:disabled{opacity:.5;cursor:default}
 .mb.no{border-style:dashed}
+.mb.dis{opacity:.5;cursor:default}
+.tile.lock{cursor:default}
+.tn{display:flex;align-items:center;gap:3px}
+.tn .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lv{flex:none;font-style:normal;font-size:8px;font-weight:800;line-height:1;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:2px 4px}
+.tn .fullt{margin-left:2px}
+.tile.fail{animation:shake .45s ease,failbg 1.6s ease}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes failbg{0%,40%{background:#fde3e3;border-color:var(--red)}}
+@media (prefers-reduced-motion:reduce){.tile.fail{animation:failbg 1.6s ease}}
 .mb.no s{text-decoration-thickness:2px}
 .mb:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .tile.off{cursor:default}
@@ -294,35 +309,44 @@ function slotTitle(slot, courses) {
 
 /* 신청 처리(정원·대기) — 데모와 Firebase가 같은 로직을 씁니다 */
 function computeSubmit(st, prev, picks, courses, video = {}, waits = {}) {
-  const now = Date.now(), prevC = prev?.choices || {}, prevW = prev?.waits || {}, cur = st.curIds || prev?.curIds || {};
+  const now = Date.now(), prevC = prev?.choices || {}, prevW = prev?.waits || {}, prevV = prev?.video || {}, cur = st.curIds || prev?.curIds || {};
   const choices = {}, wout = {}, deltas = {};
-  const d = id => (deltas[id] ??= { count: 0, waitCount: 0 });
+  const d = id => (deltas[id] ??= { count: 0, waitCount: 0, waitActive: 0 });
   for (const slot of SLOTS) {
-    // 수업 선택 (자리 있는 수업만, 바꾸면 이전 자리 반납)
+    // 수업 선택. 자리는 '현장'으로 들을 때만 차지하고, 영상은 정원·잔여석과 무관
     const p = prevC[slot]?.status === "confirmed" ? prevC[slot] : null, pick = picks[slot] || "";
-    if (p ? p.courseId === pick : !pick) { if (p) choices[slot] = p; }
-    else {
-      const oldId = p ? p.courseId : cur[slot];
-      if (oldId) d(oldId).count--;
-      if (!pick) { if (cur[slot]) d(cur[slot]).count++; }
+    const oldSeat = prevV[slot] ? "" : ((p ? p.courseId : "") || cur[slot] || "");
+    const newSeat = video[slot] ? "" : (pick || cur[slot] || "");
+    if (oldSeat !== newSeat) {
+      if (oldSeat) d(oldSeat).count--;
+      if (newSeat) {
+        const c = courses[newSeat];
+        if (!c) throw new Error("수업 정보가 바뀌었습니다. 새로고침 후 다시 눌러 주세요.");
+        if (newSeat !== cur[slot] && (c.count || 0) + (deltas[newSeat]?.count || 0) >= (c.capacity || 0))
+          throw Object.assign(new Error(`${c.teacher} 선생님 수업은 방금 마감되었습니다.`), { code: "FULL", courseId: newSeat });
+        d(newSeat).count++;
+      }
+    }
+    if (pick) {
+      if (p && p.courseId === pick) choices[slot] = p;
       else {
         const c = courses[pick];
         if (!c) throw new Error("수업 정보가 바뀌었습니다. 새로고침 후 다시 눌러 주세요.");
-        if ((c.count || 0) + (deltas[pick]?.count || 0) >= (c.capacity || 0))
-          throw new Error(`${c.teacher} 선생님 수업은 방금 마감되었습니다. 대기 신청을 이용해 주세요.`);
-        d(pick).count++;
         choices[slot] = { courseId: pick, status: "confirmed", at: now, teacher: c.teacher, subject: c.subject || slot, live: !!c.live, group: c.group };
       }
     }
     // 대기 (과목당 1개, 수업 선택과 별개)
     const pw = prevW[slot], w = waits[slot] || "";
     if (pw && pw.courseId === w) wout[slot] = pw;
-    else if (w) {
+    else {
+      if (pw) d(pw.courseId).waitActive--;     // 대기 취소·이동: 대기 인원에서 빠짐
+      if (w) {
       const c = courses[w];
       if (!c) throw new Error("수업 정보가 바뀌었습니다. 새로고침 후 다시 눌러 주세요.");
       const no = (c.waitCount || 0) + (deltas[w]?.waitCount || 0) + 1;
-      d(w).waitCount++;
+      d(w).waitCount++; d(w).waitActive++;
       wout[slot] = { courseId: w, waitNo: no, at: now, teacher: c.teacher, subject: c.subject || slot, group: c.group };
+      }
     }
   }
   return { app: { studentId: st.id, name: st.name, ban: st.ban || "", group: st.group || "", choices, waits: wout, video, curIds: cur, updatedAt: now }, deltas };
@@ -334,80 +358,74 @@ function computeAssign(a, slot, courses) {
   if (!w) throw new Error("이미 처리되었거나 대기 정보가 없습니다.");
   const c = courses[w.courseId];
   if (!c) throw new Error("대기한 수업이 삭제되었습니다.");
-  const deltas = {}, d = id => (deltas[id] ??= { count: 0, waitCount: 0 });
+  const deltas = {}, d = id => (deltas[id] ??= { count: 0, waitCount: 0, waitActive: 0 });
   const p = a.choices?.[slot]?.status === "confirmed" ? a.choices[slot] : null;
-  const oldId = p ? p.courseId : a.curIds?.[slot];
+  const oldId = a.video?.[slot] ? "" : (p ? p.courseId : a.curIds?.[slot]);
   if (oldId) d(oldId).count--;
-  d(c.id).count++;
+  d(c.id).count++; d(c.id).waitActive--;
   const choices = { ...(a.choices || {}), [slot]: { courseId: c.id, status: "confirmed", at: Date.now(), teacher: c.teacher, subject: c.subject || slot, live: !!c.live, group: c.group, byAdmin: true } };
   const waits = { ...a.waits }; delete waits[slot];
   const video = { ...(a.video || {}) };
-  if (video[slot]) { if (c.video === false) delete video[slot]; else video[slot] = { courseId: c.id, teacher: c.teacher }; }
+  delete video[slot];   // 대기는 현장 자리를 기다린 것이므로 배정되면 현장 수업
   return { app: { ...a, choices, waits, video, updatedAt: Date.now() }, deltas, oldId };
 }
 
-/* ───────── 데이터: Firebase ───────── */
+/* ───────── 데이터: Firebase ─────────
+   읽기·쓰기를 줄이려고 문서를 몇 개로 모읍니다.
+   cc_catalog/current  수업 목록 전체 (엑셀 업로드로 갱신, 학생은 들어올 때 1번만 읽음)
+   cc_counts/current   수업별 인원·대기 인원 (관리자만 실시간으로 봄)
+   cc_status/current   마감된 수업 목록 (학생 화면이 실시간으로 봄, 마감·해제될 때만 바뀜)
+   cc_requests/{id}    학생이 누를 때마다 1건 쓰는 요청. 서버(Cloud Functions)가 도착 순서대로 처리
+   cc_applications/{학번} 학생별 신청 결과 */
 async function makeFirebaseDB() {
   const V = "10.12.2";
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
   const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
   const db = F.getFirestore(initializeApp(FIREBASE_CONFIG));
   const ref = (c, id) => F.doc(db, c, id);
-  const all = async c => (await F.getDocs(F.collection(db, c))).docs.map(d => ({ id: d.id, ...d.data() }));
+  const one = async (c, id) => { const s = await F.getDoc(ref(c, id)); return s.exists() ? s.data() : null; };
+  let catalog = null;
+  const getCatalog = async (fresh) => (!catalog || fresh) ? (catalog = (await one("cc_catalog", "current"))?.courses || []) : catalog;
+  const merge = (cat, counts = {}) => cat.map(c => ({ ...c, count: 0, waitCount: 0, waitActive: 0, ...(counts[c.id] || {}) }));
+  // 요청을 쓰고 서버 처리 결과를 기다림 (자기 요청 문서 1개만 구독)
+  const request = (body) => new Promise(async (res, rej) => {
+    const r = F.doc(F.collection(db, "cc_requests"));
+    let un = () => {};
+    const timer = setTimeout(() => { un(); rej(new Error("처리가 늦어지고 있습니다. 잠시 후 새로고침해서 결과를 확인해 주세요.")); }, 30000);
+    try {
+      await F.setDoc(r, { ...body, status: "pending", at: F.serverTimestamp() });
+      un = F.onSnapshot(r, s => {
+        const d = s.data(); if (!d || d.status === "pending") return;
+        clearTimeout(timer); un();
+        d.status === "done" ? res(d.app || null) : rej(Object.assign(new Error(d.message || "처리하지 못했습니다."), { code: d.code, courseId: d.courseId }));
+      });
+    } catch (e) { clearTimeout(timer); rej(e); }
+  });
   return {
     demo: false,
-    async getSettings() { const s = await F.getDoc(ref("cc_settings", "current")); return s.exists() ? s.data() : {}; },
+    async getSettings() { return (await one("cc_settings", "current")) || {}; },
     async saveSettings(v) { await F.setDoc(ref("cc_settings", "current"), v, { merge: true }); },
-    async getStudent(id) { const s = await F.getDoc(ref("cc_students", id)); return s.exists() ? { id, ...s.data() } : null; },
-    getCourses: () => all("cc_courses"),
-    async saveCourse(c) {
-      const { id, ...rest } = c;
-      const r = id ? ref("cc_courses", id) : F.doc(F.collection(db, "cc_courses"));
-      await F.setDoc(r, id ? rest : { ...rest, count: 0, waitCount: 0 }, { merge: true });
+    async getStudent(id) { const d = await one("cc_students", id); return d ? { id, ...d } : null; },
+    async getCourses() { const [cat, cnt] = await Promise.all([getCatalog(), one("cc_counts", "current")]); return merge(cat, cnt?.counts); },
+    async getCounts() { return (await one("cc_counts", "current"))?.counts || {}; },
+    watchFull: cb => F.onSnapshot(ref("cc_status", "current"), s => cb(s.data()?.full || {})),
+    watchCounts: cb => F.onSnapshot(ref("cc_counts", "current"), async s => cb(merge(await getCatalog(), s.data()?.counts))),
+    async saveCatalog(list) {
+      // 업로드 = 새 회차 시작: 수업 목록, 인원(현재 인원으로), 마감 상태를 한 번에 새로 씀
+      const counts = {}, full = {};
+      list.forEach(c => { counts[c.id] = { count: c.count || 0, waitCount: 0, waitActive: 0 }; if ((c.count || 0) >= (c.capacity || 0)) full[c.id] = true; });
+      const b = F.writeBatch(db);
+      b.set(ref("cc_catalog", "current"), { courses: list.map(({ count, waitCount, waitActive, ...c }) => c), at: F.serverTimestamp() });
+      b.set(ref("cc_counts", "current"), { counts });
+      b.set(ref("cc_status", "current"), { full });
+      await b.commit();
+      catalog = null;
     },
-    deleteCourse: id => F.deleteDoc(ref("cc_courses", id)),
-    async getApplication(id) { const s = await F.getDoc(ref("cc_applications", id)); return s.exists() ? s.data() : null; },
-    listApplications: () => all("cc_applications"),
-    watchCourses: cb => F.onSnapshot(F.collection(db, "cc_courses"), q => cb(q.docs.map(d => ({ id: d.id, ...d.data() })))),
-    submit(st, picks, video, waits) {
-      return F.runTransaction(db, async tx => {
-        const aRef = ref("cc_applications", st.id);
-        const aSnap = await tx.get(aRef);
-        const prev = aSnap.exists() ? aSnap.data() : null;
-        const ids = new Set([...Object.values(picks), ...Object.values(waits || {}), ...Object.values(st.curIds || {})].filter(Boolean));
-        Object.values(prev?.choices || {}).forEach(c => ids.add(c.courseId));
-        const courses = {};
-        for (const id of ids) { const s = await tx.get(ref("cc_courses", id)); if (s.exists()) courses[id] = { id, ...s.data() }; }
-        const { app: a, deltas } = computeSubmit(st, prev, picks, courses, video, waits);
-        applyDeltas(tx, courses, deltas);
-        tx.set(aRef, a);
-        return a;
-      });
-    },
-    assignWait(studentId, slot) {
-      return F.runTransaction(db, async tx => {
-        const aRef = ref("cc_applications", studentId);
-        const aSnap = await tx.get(aRef);
-        if (!aSnap.exists()) throw new Error("신청 기록이 없습니다.");
-        const a = aSnap.data(), w = a.waits?.[slot];
-        const ids = [w?.courseId, a.choices?.[slot]?.courseId, a.curIds?.[slot]].filter(Boolean);
-        const courses = {};
-        for (const id of new Set(ids)) { const s = await tx.get(ref("cc_courses", id)); if (s.exists()) courses[id] = { id, ...s.data() }; }
-        const { app: na, deltas } = computeAssign(a, slot, courses);
-        applyDeltas(tx, courses, deltas);
-        tx.set(aRef, na);
-      });
-    }
+    async getApplication(id) { return await one("cc_applications", id); },
+    async listApplications() { return (await F.getDocs(F.collection(db, "cc_applications"))).docs.map(d => d.data()); },
+    submit: (st, picks, video, waits) => request({ type: "submit", st: { id: st.id, name: st.name, ban: st.ban || "", group: st.group || "", curIds: st.curIds || {} }, picks, video, waits }),
+    assignWait: (studentId, slot) => request({ type: "assign", studentId, slot })
   };
-  function applyDeltas(tx, courses, deltas) {
-    for (const [id, dv] of Object.entries(deltas)) {
-      if (!courses[id]) continue;
-      tx.update(ref("cc_courses", id), {
-        count: Math.max(0, (courses[id].count || 0) + dv.count),
-        waitCount: (courses[id].waitCount || 0) + dv.waitCount
-      });
-    }
-  }
 }
 
 /* ───────── 데이터: 데모(예시) ───────── */
@@ -452,20 +470,24 @@ function makeDemoDB() {
   };
   const apps = {};
   const clone = o => JSON.parse(JSON.stringify(o));
-  const subs = new Set(), notify = () => subs.forEach(f => f(clone(courses)));
+  const subs = new Set(), fullSubs = new Set();
+  // 마감 상태는 바뀐 경우에만 알림 (실제 Firebase와 같은 동작)
+  let lastFull = "";
+  const notify = () => {
+    subs.forEach(f => f(clone(courses)));
+    const key = courses.filter(c => (c.count || 0) >= (c.capacity || 0)).map(c => c.id).join(",");
+    if (key !== lastFull) { lastFull = key; fullSubs.forEach(f => f()); }
+  };
   return {
     demo: true,
     getSettings: async () => clone(settings),
     saveSettings: async v => Object.assign(settings, v),
     getStudent: async id => students[id] ? { id, ...clone(students[id]) } : null,
     getCourses: async () => clone(courses),
-    watchCourses: cb => { subs.add(cb); return () => subs.delete(cb); },
-    saveCourse: async c => {
-      if (c.id) Object.assign(courses.find(x => x.id === c.id), c);
-      else courses.push({ ...c, id: "c" + (++n), count: 0, waitCount: 0 });
-      notify();
-    },
-    deleteCourse: async id => { courses = courses.filter(c => c.id !== id); notify(); },
+    getCounts: async () => Object.fromEntries(courses.map(c => [c.id, { count: c.count || 0, waitCount: c.waitCount || 0, waitActive: c.waitActive || 0 }])),
+    watchFull: cb => { const f = () => cb(Object.fromEntries(courses.filter(c => (c.count || 0) >= (c.capacity || 0)).map(c => [c.id, true]))); fullSubs.add(f); f(); return () => fullSubs.delete(f); },
+    watchCounts: cb => { subs.add(cb); return () => subs.delete(cb); },
+    saveCatalog: async list => { courses = clone(list).map(c => ({ ...c, waitCount: 0, waitActive: 0 })); notify(); },
     getApplication: async id => apps[id] ? clone(apps[id]) : null,
     listApplications: async () => clone(Object.values(apps)),
     submit: async (st, picks, video, waits) => {
@@ -489,6 +511,7 @@ function makeDemoDB() {
     for (const [id, dv] of Object.entries(deltas)) if (map[id]) {
       map[id].count = Math.max(0, (map[id].count || 0) + dv.count);
       map[id].waitCount = (map[id].waitCount || 0) + dv.waitCount;
+      map[id].waitActive = Math.max(0, (map[id].waitActive || 0) + dv.waitActive);
     }
   }
 }
@@ -572,31 +595,38 @@ function wbtn(slot, c, on, dis) {
 }
 
 /* 선생님 칸 오른쪽: 현장(LIVE) / 영상 선택 */
-function modeBtns(slot, c, checked, vOn, dis) {
+function modeBtns(slot, c, checked, vOn, dis, waitBtn = "") {
   const live = checked && !vOn, vid = checked && vOn;
-  const pBtn = `<button type="button" class="mb${live ? " on" : ""}" data-p="${slot}" data-val="${c.id}"${dis ? " disabled" : ""} aria-pressed="${live}"><i aria-hidden="true">✓</i>${c.live ? "LIVE" : "현장"}</button>`;
+  const closed = dis && !S.busy ? "지금은 신청 시간이 아닙니다." : "";
+  const why = w => w ? ` data-why="${esc(w)}" aria-disabled="true"` : "";
+  const pBtn = `<button type="button" class="mb${live ? " on" : ""}${closed ? " dis" : ""}" data-p="${slot}" data-val="${c.id}"${why(closed)}${S.busy ? " disabled" : ""} aria-pressed="${live}"><i aria-hidden="true">✓</i>${c.live ? "LIVE" : "현장"}</button>`;
   let vBtn;
-  if (c.video === false) vBtn = `<button type="button" class="mb no" disabled aria-label="영상 불가"><i aria-hidden="true">✕</i><s>영상</s></button>`;
+  if (c.video === false) vBtn = `<button type="button" class="mb no dis"${why("이 수업은 영상 대체가 안 됩니다.")} aria-label="영상 불가"><i aria-hidden="true">✕</i><s>영상</s></button>`;
   else {
-    const lock = dis || (!vid && !S.video[slot] && Object.keys(S.video).length >= VIDEO_MAX);
-    vBtn = `<button type="button" class="mb${vid ? " on" : ""}" data-v="${slot}" data-val="${c.id}"${lock ? " disabled" : ""} aria-pressed="${vid}"><i aria-hidden="true">✓</i>영상</button>`;
+    const full4 = !vid && !S.video[slot] && Object.keys(S.video).length >= VIDEO_MAX;
+    const w = closed || (full4 ? `영상 대체는 최대 ${VIDEO_MAX}과목까지입니다. 다른 과목의 영상을 먼저 해제해 주세요.` : "");
+    vBtn = `<button type="button" class="mb${vid ? " on" : ""}${w ? " dis" : ""}" data-v="${slot}" data-val="${c.id}"${why(w)}${S.busy ? " disabled" : ""} aria-pressed="${vid}"><i aria-hidden="true">✓</i>영상</button>`;
   }
-  return `<span class="modes">${pBtn}${vBtn}</span>`;
+  return `<span class="modes">${waitBtn || pBtn}${vBtn}</span>`;
 }
 
 /* 선생님 칸 (버튼형 타일) */
 function tileHtml(slot, c, checked, disabled, locked = false) {
   const cnt = c.count || 0, cap = c.capacity || 0, isCur = c.id === curId(slot);
-  const full = cnt >= cap && !isCur && !checked, waiting = S.waits[slot] === c.id;
+  const vOn = checked && !!S.video[slot];
+  const isFull = S.full ? !!S.full[c.id] : cnt >= cap;
+  const seatFull = isFull && !isCur && !(checked && !vOn);   // 현장 자리가 없음 → 현장 대신 대기 버튼
+  const full = seatFull && !checked, waiting = S.waits[slot] === c.id;
   const v = checked && S.video[slot];
   const sub = S.busy === slot && (checked || waiting) ? "처리 중…"
-    : isCur ? "현재 수업" : checked ? "선택됨" : full ? "" : locked && S.settings.crossStart ? `${hm(S.settings.crossStart)}부터 신청 가능` : `잔여 ${cap - cnt}석`;
+    : isCur ? "현재 수업" : checked ? "선택됨" : full ? `<b class="fullt">마감</b>` : locked && S.settings.crossStart ? `${hm(S.settings.crossStart)}부터 신청 가능` : "";
   const cls = ["tile", isCur ? "now" : "", checked && !isCur ? "chg" : "", full ? "full" : "", disabled ? "off" : "", locked ? "lock" : ""].filter(Boolean).join(" ");
-  return `<div class="${cls}">
-    <span class="tl"><span class="tn">${esc(c.teacher)}${full ? `<span class="fullt">마감</span>` : ""}</span>
+  const lockWhy = locked && S.settings.crossStart ? ` data-why="타 그룹 신청은 ${esc(fmt(S.settings.crossStart))}부터 가능합니다."` : "";
+  return `<div class="${cls}" data-id="${c.id}"${lockWhy}>
+    <span class="tl"><span class="tn"><span class="nm">${esc(c.teacher)}</span>${c.live ? `<em class="lv">LIVE</em>` : ""}</span>
     ${sub ? `<span class="ts">${sub}</span>` : ""}
-    ${full ? wbtn(slot, c, waiting, disabled) : ""}</span>
-    ${full || locked ? "" : modeBtns(slot, c, checked, !!S.video[slot], disabled)}
+</span>
+    ${locked ? "" : modeBtns(slot, c, checked, !!S.video[slot], disabled, seatFull ? wbtn(slot, c, waiting, disabled) : "")}
   </div>`;
 }
 
@@ -665,7 +695,7 @@ function vinfoHtml() {
 function renderForm() {
   const st = S.student, ws = windowState(S.settings), dis = !ws.open;
   S.lastState = ws.open + "|" + !!ws.cross;
-  if (!S.unwatch) S.unwatch = DB.watchCourses(list => { S.courses = list; if (!S.busy) repaint(); });
+  if (!S.unwatch) S.unwatch = DB.watchFull(full => { S.full = full; if (!S.busy) repaint(); });
   document.body.className = "wide";
   app.innerHTML = `
   <header class="band compact"><div class="wrap">
@@ -711,10 +741,13 @@ function renderForm() {
     commit(slot, hadV ? "both" : "class", () => { S.picks[slot] = val; delete S.video[slot]; if (S.waits[slot] === t.value) delete S.waits[slot]; });
   });
   $("#picks").addEventListener("click", e => {
+    const wy = e.target.closest("[data-why]");
+    if (wy) { e.preventDefault(); return toast(wy.dataset.why, true); }
     const pb = e.target.closest("[data-p]");
     if (pb) {
       e.preventDefault();
       if (pb.disabled || S.busy) return;
+      S.lastTry = pb.dataset.val;
       const slot = pb.dataset.p, val = norm(slot, pb.dataset.val), same = (S.picks[slot] || "") === val;
       if (same && !S.video[slot]) return;
       if (!same) return askChange(slot, val).then(ok => ok && commit(slot, S.video[slot] ? "both" : "class", () => { S.picks[slot] = val; delete S.video[slot]; }));
@@ -724,6 +757,7 @@ function renderForm() {
     if (vb) {
       e.preventDefault();
       if (vb.disabled || S.busy) return;
+      S.lastTry = vb.dataset.val;
       const slot = vb.dataset.v, val = norm(slot, vb.dataset.val);
       const same = (S.picks[slot] || "") === val;
       if (same && S.video[slot]) return;
@@ -737,8 +771,12 @@ function renderForm() {
       e.preventDefault();
       if (w.disabled || S.busy) return;
       const slot = w.dataset.w, cid = w.dataset.c;
-      if (S.waits[slot] === cid) return commit(slot, "unwait", () => { delete S.waits[slot]; });
-      return commit(slot, S.waits[slot] ? "movewait" : "wait", () => { S.waits[slot] = cid; });
+      if (S.waits[slot] === cid)
+        return dlg("대기 취소하시겠습니까?", "", "예", "아니요").then(ok => ok && commit(slot, "unwait", () => { delete S.waits[slot]; }));
+      const prevW = S.app?.waits?.[slot];
+      if (prevW) return askWaitChange(prevW, cid)
+        .then(ok => ok && commit(slot, "movewait", () => { S.waits[slot] = cid; }));
+      return commit(slot, "wait", () => { S.waits[slot] = cid; });
     }
   });
 
@@ -751,23 +789,38 @@ function repaint() {
   const tb = $("#tabs"); if (tb) tb.innerHTML = tabsHtml();
   const sm = $("#summary"); if (sm) sm.innerHTML = summaryHtml();
 }
+/* 공통 대화상자: buttons 없으면 확인 한 개짜리 알림 */
+function dlg(title, sub, ok = "확인", cancel = "") {
+  return new Promise(res => {
+    let d = $("#ask");
+    if (!d) { d = document.createElement("dialog"); d.id = "ask"; d.className = "ask"; document.body.append(d); }
+    d.innerHTML = `<p class="aq">${title}</p>${sub ? `<p class="as">${sub}</p>` : ""}
+      <div class="ab">${cancel ? `<button type="button" class="btn" data-a="0">${cancel}</button>` : ""}<button type="button" class="btn primary" data-a="1">${ok}</button></div>`;
+    const done = v => { d.close(); res(v); };
+    d.onclick = e => { const b = e.target.closest("[data-a]"); if (b) done(b.dataset.a === "1"); else if (e.target === d) done(!cancel); };
+    d.oncancel = e => { e.preventDefault(); done(!cancel); };
+    d.showModal();
+    d.querySelector("[data-a='1']").focus();
+  });
+}
 /* 변경해 둔 수업을 다른 수업으로 바꿀 때 확인 */
 function askChange(slot, val) {
   const prev = S.app?.choices?.[slot];
   if (!prev || prev.status !== "confirmed" || prev.courseId === val) return Promise.resolve(true);
   const name = `${slotTitle(slot, S.courses)} ${prev.teacher} 선생님`;
-  return new Promise(res => {
-    let d = $("#ask");
-    if (!d) { d = document.createElement("dialog"); d.id = "ask"; d.className = "ask"; document.body.append(d); }
-    d.innerHTML = `<p class="aq">수업을 변경하시겠습니까?</p><p class="as">(이전에 신청하신 <b>${esc(name)}</b> 수업은 취소됩니다.)</p>
-      <div class="ab"><button type="button" class="btn" data-a="0">취소</button><button type="button" class="btn primary" data-a="1">변경</button></div>`;
-    const done = ok => { d.close(); res(ok); };
-    d.onclick = e => { const b = e.target.closest("[data-a]"); if (b) done(b.dataset.a === "1"); else if (e.target === d) done(false); };
-    d.oncancel = e => { e.preventDefault(); done(false); };
-    d.showModal();
-    d.querySelector("[data-a='1']").focus();
-  });
+  return dlg("수업을 변경하시겠습니까?", `(이전에 신청하신 <b>${esc(name)}</b> 수업은 취소됩니다.)`, "변경", "취소");
 }
+/* 같은 과목에 이미 대기 중일 때 확인 */
+const askWaitChange = async (w, newId) => {
+  let counts = {};
+  try { counts = await DB.getCounts(); } catch (e) {}
+  const waitersOf = id => counts[id]?.waitActive || 0;
+  const nc = S.courses.find(c => c.id === newId);
+  const info = `<span class="wcmp"><span>현재 대기 <b>${esc(w.teacher)} 선생님</b><br>내 순번 ${w.waitNo}번 · 대기 ${waitersOf(w.courseId)}명</span>`
+    + (nc ? `<span>변경할 수업 <b>${esc(nc.teacher)} 선생님</b><br>대기 ${waitersOf(newId)}명</span>` : "") + `</span>`;
+  return dlg(`<b class="hl">${esc(w.teacher)} 선생님</b> 수업에 이미 대기 중입니다.<br>${nc ? `<b class="hl">${esc(nc.teacher)} 선생님</b>으로 ` : ""}변경하시겠습니까?`, `${info}(한 과목당 대기는 하나만 가능합니다.)`, "변경", "취소");
+};
+const WAIT_NOTE = "잔여석이 생기는 경우 별도 메시지 드립니다.";
 
 let toastTimer;
 function toast(msg, err) {
@@ -785,6 +838,7 @@ function syncFromApp() {
 async function commit(slot, kind, apply) {
   if (S.busy) return;
   if (!windowState(S.settings).open) { syncFromApp(); repaint(); return toast("지금은 신청 시간이 아닙니다.", true); }
+  let failId = "", notice = null;
   apply();
   let dropped = false;
   if (S.video[slot]) {
@@ -799,15 +853,35 @@ async function commit(slot, kind, apply) {
     const c = S.app.choices[slot], v = S.app.video?.[slot], w = S.app.waits?.[slot];
     let msg = "";
     if (kind === "class" || kind === "both") msg = !c ? "현재 수업으로 되돌렸습니다." : `${c.teacher} 선생님 수업으로 변경되었습니다.`;
-    if (kind === "wait" || kind === "movewait") msg = `${w.teacher} 선생님 수업 대기 ${w.waitNo}번으로 신청했습니다.` + (kind === "movewait" ? " 이전 대기는 취소되었습니다." : "");
+    if (kind === "wait" || kind === "movewait") notice = [`대기 신청되었습니다.`, `${esc(w.teacher)} 선생님 수업 대기 ${w.waitNo}번<br>${WAIT_NOTE}`];
     if (kind === "unwait") msg = "대기 신청을 취소했습니다.";
     if (kind === "video" || kind === "both" || dropped) msg += (msg ? " " : "") + (v ? "영상 수업으로 지정했습니다." : dropped ? "이 수업은 영상 대체가 안 되어 영상 선택을 해제했습니다." : "영상 수업을 해제했습니다.");
-    toast(msg);
+    if (msg) toast(msg);
   } catch (err) {
     syncFromApp();
-    toast(err.message || "처리하지 못했습니다. 다시 눌러 주세요.", true);
+    failId = S.lastTry;
+    if (err.code === "FULL") {
+      // 마감이면 바로 대기 접수 (같은 과목 대기는 하나만: 기존 대기는 이 수업으로 옮김)
+      const had = S.app?.waits?.[slot];
+      let moveOk = !had || had.courseId === err.courseId;
+      if (!moveOk) { S.busy = null; repaint(); moveOk = await askWaitChange(had, err.courseId); S.busy = slot; }
+      if (!moveOk) toast(`${err.message} 기존 대기는 그대로 유지됩니다.`, true);
+      else try {
+        S.waits[slot] = err.courseId;
+        S.app = await DB.submit(S.student, S.picks, S.video, S.waits);
+        syncFromApp();
+        const w = S.app.waits[slot];
+        notice = ["마감되어 대기 신청되었습니다.", `${esc(w.teacher)} 선생님 수업 대기 ${w.waitNo}번<br>${WAIT_NOTE}`];
+      } catch (e2) { syncFromApp(); toast(e2.message || "처리하지 못했습니다. 다시 눌러 주세요.", true); }
+    } else toast(err.message || "처리하지 못했습니다. 다시 눌러 주세요.", true);
+    if (err.code === "FULL" && S.full) S.full = { ...S.full, [err.courseId]: true };   // 바로 '마감'과 '대기 신청'이 보이게
   }
   S.busy = null; repaint();
+  if (failId) {
+    const el = document.querySelector(`#picks [data-id="${failId}"]`);
+    if (el) { el.classList.remove("fail"); void el.offsetWidth; el.classList.add("fail"); }
+  }
+  if (notice) dlg(notice[0], notice[1]);
 }
 
 /* 신청 시간이 되면 화면을 자동으로 열고, 끝나면 닫음 */
@@ -868,6 +942,15 @@ function renderDone(changes) {
 
 /* ───────── 관리자 화면 (#admin) ───────── */
 const A = { ok: false, tab: "stat", q: "", courses: [], apps: [], settings: {} };
+/* 관리자: 수업 인원은 실시간으로 반영 (신청 현황·대기 배정 탭에서 바로 다시 그림) */
+function adminWatch() {
+  if (A.unwatch) return;
+  A.unwatch = DB.watchCounts(list => {
+    A.courses = list;
+    if (location.hash !== "#admin" || !["stat", "wait"].includes(A.tab)) return;
+    const y = window.scrollY; renderAdmin(); window.scrollTo(0, y);
+  });
+}
 async function adminLoad() {
   [A.courses, A.apps, A.settings] = await Promise.all([DB.getCourses(), DB.listApplications(), DB.getSettings()]);
   A.apps = A.apps.filter(a => Object.keys(a.choices || {}).length || Object.keys(a.video || {}).length || Object.keys(a.waits || {}).length).sort((a, b) => String(a.studentId).localeCompare(String(b.studentId)));
@@ -898,15 +981,15 @@ async function startAdmin() {
     $("#pin").onsubmit = async e => {
       e.preventDefault();
       if (e.target.pin.value !== ADMIN_PIN) return $("#err").textContent = "비밀번호가 맞지 않습니다.";
-      A.ok = true; await adminLoad(); renderAdmin();
+      A.ok = true; await adminLoad(); renderAdmin(); adminWatch();
     };
     return;
   }
-  await adminLoad(); renderAdmin();
+  await adminLoad(); renderAdmin(); adminWatch();
 }
 
 function renderAdmin() {
-  const tabs = [["stat", "신청 현황"], ["list", "신청자 명단"], ["wait", "대기 배정"], ["course", "수업 관리"], ["set", "기간·안내 설정"]];
+  const tabs = [["stat", "신청 현황"], ["list", "신청자 명단"], ["wait", "대기 배정"], ["course", "수업 목록 업로드"], ["set", "기간·안내 설정"]];
   app.innerHTML = `
   <header class="band"><div class="wrap"><p class="org">관리자</p><h1>${esc(A.settings.title || "수업 변경 신청")}</h1>${periodHtml(A.settings)}</div></header>
   <main class="wrap">
@@ -954,15 +1037,15 @@ function bindWait() {
 
 function statPane() {
   const t = tally();
-  return `<p class="small">신청 학생 ${A.apps.length}명</p>` + SLOTS.map(slot => {
+  return `<p class="small">대기·현재 인원은 실시간으로 바뀝니다. 신청 학생 ${A.apps.length}명, 이번 확정·영상 인원은 '새로고침'을 누를 때 갱신됩니다.</p>` + SLOTS.map(slot => {
     const list = A.courses.filter(c => c.slot === slot).sort((a, b) => (a.subject || "").localeCompare(b.subject || "", "ko") || byGT(a, b));
     if (!list.length) return "";
     return `<h3>${esc(slotTitle(slot, A.courses))}</h3><div class="scroll"><table>
-      <thead><tr><th>과목</th><th>그룹</th><th>선생님</th><th class="num">이번 확정</th><th class="num">대기</th><th class="num">영상</th><th class="num">현재 인원</th><th class="num">정원</th><th></th></tr></thead>
+      <thead><tr><th>과목</th><th>그룹</th><th>선생님</th><th class="num">이번 확정</th><th class="num">영상</th><th class="num">대기</th><th class="num">현재 인원</th><th class="num">정원</th><th></th></tr></thead>
       <tbody>${list.map(c => {
         const x = t[c.id] || { ok: 0, wait: 0, vid: 0 }, cnt = c.count || 0, cap = c.capacity || 0;
         return `<tr><td>${esc(c.subject)}</td><td>${esc(c.group)}</td><td>${esc(c.teacher)}${c.live ? `<em class="tag live">LIVE</em>` : ""}</td>
-          <td class="num">${x.ok}</td><td class="num">${x.wait}</td><td class="num">${c.video === false ? "-" : x.vid}</td><td class="num">${cnt}</td><td class="num">${cap}</td>
+          <td class="num">${x.ok}</td><td class="num">${c.video === false ? "-" : x.vid}</td><td class="num">${c.waitActive || 0}</td><td class="num">${cnt}</td><td class="num">${cap}</td>
           <td><span class="mini"><i style="width:${Math.min(100, cap ? cnt / cap * 100 : 0)}%"></i></span></td></tr>`;
       }).join("")}</tbody></table></div>`;
   }).join("");
@@ -985,41 +1068,65 @@ function listPane() {
 }
 function bindList() { $("#q").oninput = e => { A.q = e.target.value; $("#lb").innerHTML = listRows(); }; }
 
+const COURSE_HEAD = ["그룹", "구분", "과목명", "선생님", "LIVE", "영상가능", "정원", "현재인원"];
+const courseId = c => `${c.group}_${c.slot}_${c.teacher}`.replace(/[\/\s.#$\[\]]/g, "");
 function coursePane() {
-  const row = (c, i) => `<tr class="ce" data-i="${i}">
-    <td><select name="slot">${SLOTS.map(s => `<option${c.slot === s ? " selected" : ""}>${s}</option>`).join("")}</select></td>
-    <td><input name="subject" class="w" value="${esc(c.subject)}"></td>
-    <td><input name="teacher" class="w" value="${esc(c.teacher)}"></td>
-    <td><input name="group" value="${esc(c.group)}" style="width:56px"></td>
-    <td><input type="checkbox" name="live"${c.live ? " checked" : ""}></td>
-    <td><input type="checkbox" name="video"${c.video !== false ? " checked" : ""}></td>
-    <td><input type="number" name="capacity" min="0" value="${c.capacity ?? 20}"></td>
-    <td><input type="number" name="count" min="0" value="${c.count || 0}"></td>
-    <td><button class="btn small primary" data-save>저장</button> ${c.id ? `<button class="btn small danger" data-del>삭제</button>` : ""}</td></tr>`;
-  const sorted = A.courses.map((c, i) => [c, i]).sort(([a], [b]) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || byGT(a, b));
-  return `<p class="small">현재 인원은 정원 계산의 기준입니다. 기존 수강생 수를 넣어 두면 그만큼 자리가 찬 것으로 보고 신청을 받습니다.</p>
-  <div class="scroll"><table><thead><tr><th>구분</th><th>과목명</th><th>선생님</th><th>그룹</th><th>LIVE</th><th>영상 가능</th><th>정원</th><th>현재 인원</th><th></th></tr></thead>
-  <tbody>${sorted.map(([c, i]) => row(c, i)).join("")}</tbody></table></div>
-  <p><button class="btn" id="add">수업 추가</button></p>`;
+  const sorted = A.courses.slice().sort((a, b) => (a.group || "").localeCompare(b.group || "") || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || byGT(a, b));
+  return `<div class="card" style="max-width:820px">
+    <p style="margin:0 0 10px"><b>신청 전에 수업 목록을 엑셀로 올려 주세요.</b></p>
+    <p class="small" style="margin:0 0 12px">올리면 수업 목록과 현재 인원이 새로 설정되고, 이전 회차의 인원·대기·마감 상태는 지워집니다. 학생 신청 기록은 '신청자 명단'에 그대로 남습니다.<br>
+    열 순서: ${COURSE_HEAD.join(" · ")} / 구분은 ${SLOTS.join(", ")} 중 하나, LIVE·영상가능은 O 또는 X</p>
+    <button class="btn" id="tpl">양식 내려받기 (현재 목록)</button>
+    <label class="btn primary" style="display:inline-block">엑셀 올리기<input type="file" id="up" accept=".xlsx,.xls,.csv" hidden></label>
+    <p class="err" id="uperr"></p>
+  </div>
+  <div class="scroll"><table><thead><tr>${COURSE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+  <tbody>${sorted.map(c => `<tr><td>${esc(c.group)}</td><td>${esc(c.slot)}</td><td>${esc(c.subject)}</td><td>${esc(c.teacher)}</td>
+    <td>${c.live ? "O" : ""}</td><td>${c.video === false ? "X" : "O"}</td><td class="num">${c.capacity || 0}</td><td class="num">${c.count || 0}</td></tr>`).join("") || `<tr><td colspan="8">등록된 수업이 없습니다.</td></tr>`}</tbody></table></div>`;
+}
+async function loadXLSX() {
+  if (window.XLSX) return window.XLSX;
+  await new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = res; s.onerror = () => rej(new Error("엑셀 도구를 불러오지 못했습니다."));
+    document.head.appendChild(s);
+  });
+  return window.XLSX;
 }
 function bindCourse() {
-  $("#add").onclick = () => { A.courses.push({ id: "", slot: SLOTS[0], subject: "", teacher: "", group: "A", live: false, video: true, capacity: 20, count: 0 }); renderAdmin(); };
-  $("#pane").onclick = async e => {
-    const tr = e.target.closest("tr.ce"); if (!tr) return;
-    const c = A.courses[+tr.dataset.i], v = n => tr.querySelector(`[name=${n}]`);
-    if (e.target.matches("[data-save]")) {
-      if (!v("teacher").value.trim()) return alert("선생님 이름을 입력해 주세요.");
-      await DB.saveCourse({
-        ...(c.id ? { id: c.id } : {}),
-        slot: v("slot").value, subject: v("subject").value.trim(), teacher: v("teacher").value.trim(),
-        group: v("group").value.trim().toUpperCase(), live: v("live").checked, video: v("video").checked,
-        capacity: +v("capacity").value || 0, ...(c.id ? { count: +v("count").value || 0 } : {})
+  $("#tpl").onclick = async () => {
+    const X = await loadXLSX(), wb = X.utils.book_new();
+    const rows = A.courses.map(c => [c.group, c.slot, c.subject, c.teacher, c.live ? "O" : "X", c.video === false ? "X" : "O", c.capacity || 0, c.count || 0]);
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([COURSE_HEAD, ...rows]), "수업목록");
+    X.writeFile(wb, `${stamp()}_수업목록_양식.xlsx`);
+  };
+  $("#up").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const err = $("#uperr"); err.textContent = "";
+    try {
+      const X = await loadXLSX();
+      const wb = X.read(await f.arrayBuffer());
+      const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" }).slice(1).filter(r => r.some(v => String(v).trim()));
+      const yes = v => /^(o|y|yes|1|true|○|ㅇ|예)$/i.test(String(v).trim());
+      const bad = [], ids = new Set();
+      const list = rows.map((r, i) => {
+        const [group, slot, subject, teacher, live, video, capacity, count] = r.map(v => String(v).trim());
+        const c = { group: group.toUpperCase(), slot, subject: subject || slot, teacher, live: yes(live), video: video === "" ? true : yes(video), capacity: +capacity || 0, count: +count || 0 };
+        if (!c.group || !teacher) bad.push(`${i + 2}행: 그룹·선생님이 비어 있습니다.`);
+        if (!SLOTS.includes(slot)) bad.push(`${i + 2}행: 구분 '${slot}'을 알 수 없습니다.`);
+        c.id = courseId(c);
+        if (ids.has(c.id)) bad.push(`${i + 2}행: 같은 그룹·구분·선생님이 중복됩니다.`);
+        ids.add(c.id);
+        return c;
       });
+      if (!list.length) throw new Error("수업이 한 줄도 없습니다.");
+      if (bad.length) throw new Error(bad.slice(0, 5).join(" / ") + (bad.length > 5 ? ` 외 ${bad.length - 5}건` : ""));
+      if (!confirm(`수업 ${list.length}개로 새로 설정합니다. 이전 회차의 인원·대기·마감 상태는 지워집니다. 진행할까요?`)) return;
+      await DB.saveCatalog(list);
       await adminLoad(); renderAdmin();
-    } else if (e.target.matches("[data-del]")) {
-      if (!confirm(`${c.teacher} 선생님 수업을 삭제할까요? 이미 신청한 학생 기록은 남습니다.`)) return;
-      await DB.deleteCourse(c.id); await adminLoad(); renderAdmin();
-    }
+      alert("수업 목록을 올렸습니다.");
+    } catch (x) { err.textContent = x.message; }
   };
 }
 
@@ -1048,12 +1155,7 @@ function bindSet() {
 }
 
 async function exportXlsx() {
-  if (!window.XLSX) await new Promise((res, rej) => {
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-    s.onload = res; s.onerror = () => rej(new Error("엑셀 도구를 불러오지 못했습니다."));
-    document.head.appendChild(s);
-  });
+  await loadXLSX();
   const t = tally(), X = window.XLSX, wb = X.utils.book_new();
   const head = ["학번", "이름", "반", "그룹", ...SLOTS.map(s => slotTitle(s, A.courses)), "신청 시각"];
   const rows = A.apps.map(a => [a.studentId, a.name, a.ban, a.group, ...SLOTS.map(s => cellOf(a, s)), a.updatedAt ? fmt(a.updatedAt) : ""]);
