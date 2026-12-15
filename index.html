@@ -412,8 +412,8 @@ async function makeFirebaseDB() {
     demo: false,
     async getSettings() { return (await one("cc_settings", "current")) || {}; },
     async saveSettings(v) { await F.setDoc(ref("cc_settings", "current"), v, { merge: true }); },
-    // 학번+생년월일 확인은 서버에서 (학생 정보 문서는 학생이 직접 읽을 수 없음)
-    async login(id, birth) { const r = await call("login", { id, birth }); token = r.token; return r; },
+    // 학번+수험번호 확인은 서버에서 (학생 정보 문서는 학생이 직접 읽을 수 없음)
+    async login(id, exam) { const r = await call("login", { id, exam }); token = r.token; return r; },
     async resume(t) { const r = await call("me", { token: t }); token = t; return r; },
     logout() { token = ""; },
     async getCourses() { const [cat, cnt] = await Promise.all([getCatalog(), one("cc_counts", "current")]); return merge(cat, cnt?.counts); },
@@ -445,7 +445,7 @@ function makeDemoDB() {
   const settings = {
     title: "필수 수업 변경 (예시)",
     notice: "선택하지 않은 과목은 기존 수업이 유지됩니다.\n마감된 수업을 고르면 대기로 접수되며, 여석이 생기면 순번대로 배정됩니다.",
-    mainStart: iso(now - 3 * H), mainEnd: iso(now - H), crossStart: iso(now - H + 60e3), crossEnd: iso(now + 3 * H)
+    mainStart: iso(now - H), mainEnd: iso(now + H), crossStart: iso(now + H + 60e3), crossEnd: iso(now + 3 * H)
   };
   const T = {
     국어1: ["언어와매체", [["백환", 1], ["윤권혁"], ["최명환"], ["윤민"]]],
@@ -474,9 +474,9 @@ function makeDemoDB() {
   });
   const cur = g => ({ ...Object.fromEntries(Object.entries(T).map(([s, [, l]]) => [s, l[1][0]]))});
   const students = {
-    "9999": { name: "테스트", ban: "테스트반", group: "A", birth: "080101", current: cur("A") },
-    "26001": { name: "김민준", ban: "1반", group: "A", birth: "080315", current: cur("A") },
-    "26002": { name: "이서연", ban: "3반", group: "B", birth: "081120", current: cur("B") }
+    "9999": { name: "테스트", ban: "테스트반", group: "A", examNo: "12345678", current: cur("A") },
+    "26001": { name: "김민준", ban: "1반", group: "A", examNo: "12340001", current: cur("A") },
+    "26002": { name: "이서연", ban: "3반", group: "B", examNo: "12340002", current: cur("B") }
   };
   const apps = {};
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -492,9 +492,9 @@ function makeDemoDB() {
     demo: true,
     getSettings: async () => clone(settings),
     saveSettings: async v => Object.assign(settings, v),
-    login: async (id, birth) => {
+    login: async (id, exam) => {
       const st = students[id];
-      if (!st || st.birth !== birth) throw new Error("학번 또는 생년월일이 맞지 않습니다.");
+      if (!st || st.examNo !== exam) throw new Error("학번과 수험번호가 맞지 않습니다.");
       return { token: "demo-" + id, student: { id, ...clone(st) }, app: apps[id] ? clone(apps[id]) : null };
     },
     resume: async t => {
@@ -538,9 +538,10 @@ function makeDemoDB() {
 
 /* ───────── 학생 화면 ───────── */
 const S = { student: null, courses: [], settings: {}, app: null, picks: {}, video: {}, waits: {}, tab: "국어" };
-// 디멤버 버튼 링크 예: .../?id=2580  (이름까지 넘기면 &name=테스트 → 자동 로그인)
+// 디멤버 버튼 링크: .../?id=학번&exam=수험번호  (둘 다 있으면 바로 로그인, 없으면 직접 입력)
 const QS = new URLSearchParams(location.search);
 const URL_ID = (QS.get("id") || "").trim();
+const URL_EXAM = (QS.get("exam") || "").trim();
 
 
 const loadLogin = () => { try { return JSON.parse(localStorage.getItem(LOGIN_KEY) || "null"); } catch (e) { return null; } };
@@ -554,12 +555,27 @@ async function enter(r) {
 async function startStudent() {
   document.body.className = "";
   S.settings = await DB.getSettings();
-  // 이 태블릿에 로그인이 기억되어 있으면 바로 들어감 (주소의 ?id= 가 다른 학번이면 다시 로그인)
-  const saved = !S.student && loadLogin();
-  if (saved?.token && (!URL_ID || URL_ID === saved.id)) {
-    try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
+  if (!S.student) {
+    const saved = loadLogin();
+    if (URL_ID && URL_EXAM) {
+      // 주소에 학번·수험번호가 다 있으면 바로 로그인 (기억된 학생과 같으면 기억된 것으로)
+      if (saved?.token && saved.id === URL_ID && saved.exam === URL_EXAM) {
+        try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
+      }
+      if (!S.student) {
+        try { await doLogin(URL_ID, URL_EXAM); } catch (e) { loginErr = e.message; }
+      }
+    } else if (saved?.token) {
+      try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
+    }
   }
   S.student ? renderForm() : renderLogin();
+}
+let loginErr = "";
+async function doLogin(id, exam) {
+  const r = await DB.login(id, exam);
+  saveLogin({ id: r.student.id, exam: r.student.examNo || "", token: r.token });
+  await enter(r);
 }
 
 function renderLogin() {
@@ -571,29 +587,26 @@ function renderLogin() {
     ${periodHtml(S.settings)}
   </div></header>
   <main class="wrap">
-    ${DB.demo ? `<p class="demo">예시 화면입니다. 학번 9999 / 생년월일 080101 로 들어가 보세요. (26001 / 080315, 26002 / 081120 도 있습니다)</p>` : ""}
+    ${DB.demo ? `<p class="demo">예시 화면입니다. 학번 9999 / 수험번호 12345678 로 들어가 보세요.</p>` : ""}
     <form id="login" class="card" autocomplete="off">
       <label class="field">학번<input type="text" name="sid" inputmode="numeric" required></label>
-      <label class="field">생년월일 6자리<input type="password" name="birth" inputmode="numeric" maxlength="6" placeholder="예: 080315" required></label>
+      <label class="field">수험번호<input type="text" name="exam" inputmode="numeric" required></label>
       <button class="btn primary block" type="submit">신청 화면 열기</button>
       <p class="small" style="margin:10px 0 0">한 번 들어오면 이 태블릿에서는 다음부터 바로 열립니다.</p>
-      <p class="err" id="err"></p>
+      <p class="err" id="err">${esc(loginErr)}</p>
     </form>
     ${S.settings.notice ? `<section class="notice">${esc(S.settings.notice).replace(/\n/g, "<br>")}</section>` : ""}
   </main>`;
+  loginErr = "";
   const lf = $("#login").elements;
-  if (URL_ID) { lf.sid.value = URL_ID; lf.birth.focus(); }
+  if (URL_ID) lf.sid.value = URL_ID;
+  if (URL_EXAM) lf.exam.value = URL_EXAM;
   $("#login").onsubmit = async e => {
     e.preventDefault();
-    const id = lf.sid.value.trim(), birth = lf.birth.value.replace(/\D/g, "");
-    if (birth.length !== 6) return $("#err").textContent = "생년월일을 6자리로 입력해 주세요. (예: 2008년 3월 15일 → 080315)";
+    const id = lf.sid.value.trim(), exam = lf.exam.value.trim();
     const btn = e.target.querySelector("button"); btn.disabled = true;
-    try {
-      const r = await DB.login(id, birth);
-      saveLogin({ id, token: r.token });
-      await enter(r);
-      renderForm();
-    } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+    try { await doLogin(id, exam); renderForm(); }
+    catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
   };
 }
 
@@ -757,7 +770,7 @@ function renderForm() {
     S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
   });
   $("#out").onclick = async () => {
-    if (!await dlg("로그아웃하시겠습니까?", "다음에 들어올 때 학번과 생년월일을 다시 입력해야 합니다.", "로그아웃", "취소")) return;
+    if (!await dlg("로그아웃하시겠습니까?", "다음에 들어올 때 학번과 수험번호를 다시 입력해야 합니다.", "로그아웃", "취소")) return;
     S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null;
     saveLogin(null); DB.logout(); renderLogin();
   };
