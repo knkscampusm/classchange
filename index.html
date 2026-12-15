@@ -262,12 +262,13 @@ const FIREBASE_CONFIG = {
 };
 const ADMIN_PIN = "0000";   // 예시(데모) 화면에서만 쓰는 관리자 비밀번호. 실제 연결 시에는 Firebase 이메일 계정으로 로그인
 const LOGIN_KEY = "cc_login";   // 태블릿(브라우저)에 로그인 기억하는 저장 이름
-const SLOTS = ["국어1", "국어2", "국어3", "수학1", "수학2", "수학3", "영어", "통합과학1", "통합과학2", "통합사회1", "통합사회2"];
+// 과목 = 원생 마스터 엑셀의 과목 열 이름 (띄어쓰기 없이)
+const SLOTS = ["화법과언어", "독서와작문", "문학", "대수", "미적분Ⅰ", "확률과통계", "영어", "통합과학1", "통합과학2", "통합사회1", "통합사회2"];
 const VIDEO_MAX = 4;
 // 상단 탭 구성 (구분 열 이름 기준). 수학은 수Ⅰ, 수Ⅱ, 미적/확통 순으로 표시
 const TABS = [
-  { key: "국어", slots: ["국어1", "국어2", "국어3"] },
-  { key: "수학", slots: ["수학2", "수학3", "수학1"] },
+  { key: "국어", slots: ["화법과언어", "독서와작문", "문학"] },
+  { key: "수학", slots: ["대수", "미적분Ⅰ", "확률과통계"] },
   { key: "영어", slots: ["영어"] },
   { key: "통합과학", slots: ["통합과학1", "통합과학2"] },
   { key: "통합사회", slots: ["통합사회1", "통합사회2"] }
@@ -554,12 +555,12 @@ function makeDemoDB() {
     mainStart: iso(now - H), mainEnd: iso(now + H), crossStart: iso(now + H + 60e3), crossEnd: iso(now + 3 * H)
   };
   const T = {
-    국어1: ["언어와매체", [["백환", 1], ["윤권혁"], ["최명환"], ["윤민"]]],
-    국어2: ["독서", [["이정수", 1], ["류재민"], ["홍지운"], ["이창훈"]]],
-    국어3: ["문학", [["고광수", 1], ["이승모", 1], ["김한솔"], ["한승"]]],
-    수학1: ["미적분/확통", [["김범준", 1], ["정병호"], ["이정환"], ["김도혁"]]],
-    수학2: ["수학Ⅰ", [["권현석", 1], ["송준석"], ["황지현"], ["김치헌"]]],
-    수학3: ["수학Ⅱ", [["손승연", 1], ["신민우"], ["백종석"], ["이상훈"]]],
+    화법과언어: ["화법과언어", [["백환", 1], ["윤권혁"], ["최명환"], ["윤민"]]],
+    독서와작문: ["독서와작문", [["이정수", 1], ["류재민"], ["홍지운"], ["이창훈"]]],
+    문학: ["문학", [["고광수", 1], ["이승모", 1], ["김한솔"], ["한승"]]],
+    대수: ["대수", [["권현석", 1], ["송준석"], ["황지현"], ["김치헌"]]],
+    미적분Ⅰ: ["미적분Ⅰ", [["손승연", 1], ["신민우"], ["백종석"], ["이상훈"]]],
+    확률과통계: ["확률과통계", [["김범준", 1], ["정병호"], ["이정환"], ["김도혁"]]],
     영어: ["영어", [["고연승", 1], ["김대순"], ["현지연"], ["류지수"]]],
     // 통합과학·통합사회는 예시 이름
     통합과학1: ["통합과학1", [["한예시", 1], ["오예시"], ["윤예시"]]],
@@ -567,7 +568,7 @@ function makeDemoDB() {
     통합사회1: ["통합사회1", [["강예시", 1], ["임예시"], ["나예시"]]],
     통합사회2: ["통합사회2", [["남예시", 1], ["문예시"], ["송예시"]]]
   };
-  const ONLY_B = { 국어1: "김은지", 국어2: "박금병", 국어3: "고광수", 수학1: "김범준", 수학2: "신현식", 수학3: "손승연", 영어: "최은정", 통합과학1: "유예시", 통합사회1: "지예시" };
+  const ONLY_B = { 화법과언어: "김은지", 독서와작문: "박금병", 문학: "고광수", 확률과통계: "김범준", 대수: "신현식", 미적분Ⅰ: "손승연", 영어: "최은정", 통합과학1: "유예시", 통합사회1: "지예시" };
   let courses = [], n = 0;
   for (const g of ["A", "B"]) for (const [slot, [subject, list]] of Object.entries(T)) list.forEach(([teacher, live], i) => {
     const capacity = live ? 30 : 20;
@@ -1291,63 +1292,64 @@ function bindCourse() {
   };
 }
 
-/* 학생 명단 업로드 */
-const STU_BASE = ["학번", "수험번호", "이름", "반", "그룹"];
-const STU_HEAD = () => [...STU_BASE, ...SLOTS.map(s => STU_SLOT_NAME[s])];
-const STU_SLOT_NAME = { 국어1: "언어와매체", 국어2: "독서", 국어3: "문학", 수학1: "미적분/확통", 수학2: "수학Ⅰ", 수학3: "수학Ⅱ", 영어: "영어",
-  통합과학1: "통합과학1", 통합과학2: "통합과학2", 통합사회1: "통합사회1", 통합사회2: "통합사회2" };
+/* 학생 명단 업로드: DSA '원생 마스터 다운' 엑셀을 그대로 올림 */
+const norm0 = v => String(v ?? "").replace(/\s/g, "");
 function stuPane() {
   const m = A.stuMeta;
   return `<div class="card" style="max-width:820px">
-    <p style="margin:0 0 10px"><b>학생 명단을 엑셀로 올려 주세요.</b></p>
-    <p class="small" style="margin:0 0 12px">학생은 여기 올린 학번·수험번호로 들어오고, 과목별 칸에 적힌 선생님이 '현재 수업'으로 표시됩니다. 올리면 명단 전체가 새로 바뀌고, 명단에서 빠진 학생은 들어올 수 없게 됩니다. 현재 수업이 바뀌는 회차마다 다시 올려 주세요.<br>
-    열 순서: ${STU_HEAD().join(" · ")}<br>과목 칸에는 '수업 목록 업로드'의 선생님 이름과 같게 적어 주세요. (예: 백환) 그룹은 A 또는 B</p>
-    <button class="btn" id="stpl">양식 내려받기</button>
+    <p style="margin:0 0 10px"><b>DSA에서 받은 '원생 마스터 다운' 엑셀을 그대로 올려 주세요.</b></p>
+    <p class="small" style="margin:0 0 12px">학번·수험번호·성명·반·그룹·상태 열과 과목 열(${SLOTS.join(", ")})을 머리글 이름으로 찾아 읽습니다. 과목 열에 적힌 값 안에 '수업 목록'의 선생님 이름이 들어 있으면 그 수업이 '현재 수업'으로 표시됩니다.<br>
+    상태가 '재원'인 학생만 올라가고, 학번·수험번호·그룹이 비어 있는 학생은 빠집니다. 올리면 명단 전체가 새로 바뀌니 현재 수업이 바뀌는 회차마다 다시 올려 주세요.</p>
     <label class="btn primary" style="display:inline-block">엑셀 올리기<input type="file" id="sup" accept=".xlsx,.xls,.csv" hidden></label>
     <p class="err" id="superr"></p>
   </div>
   <p class="notice">${m ? `현재 올라가 있는 명단: 총 ${m.count}명 (A그룹 ${m.a}명, B그룹 ${m.b}명)${m.at ? `, ${fmt(m.at)} 업로드` : ""}` : "아직 올린 명단이 없습니다."}</p>`;
 }
 function bindStu() {
-  $("#stpl").onclick = async () => {
-    const X = await loadXLSX(), wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([STU_HEAD(), ["2580", "12345678", "홍길동", "1반", "A", "윤권혁", "류재민"]]), "학생명단");
-    X.writeFile(wb, `${stamp()}_학생명단_양식.xlsx`);
-  };
   $("#sup").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     const err = $("#superr"); err.textContent = "";
     try {
       const X = await loadXLSX();
       const wb = X.read(await f.arrayBuffer());
-      const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false }).slice(1).filter(r => r.some(v => String(v).trim()));
-      const clean = v => String(v ?? "").trim().replace(/\s/g, "").replace(/\.0$/, "");
-      const bad = [], seen = new Set();
-      const list = rows.map((r, i) => {
-        const studentId = clean(r[0]), examNo = clean(r[1]);
-        const group = (String(r[4]).toUpperCase().match(/[AB]/) || [""])[0];
-        if (!studentId || !examNo) bad.push(`${i + 2}행: 학번·수험번호가 비어 있습니다.`);
-        else if (!/^[0-9A-Za-z-]+$/.test(studentId) || !/^[0-9A-Za-z-]+$/.test(examNo)) bad.push(`${i + 2}행: 학번·수험번호는 숫자(영문)만 넣어 주세요.`);
-        if (!group) bad.push(`${i + 2}행: 그룹은 A 또는 B여야 합니다.`);
-        if (seen.has(studentId)) bad.push(`${i + 2}행: 학번 ${studentId}가 중복됩니다.`);
+      const all = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false });
+      const hi = all.findIndex(r => r.some(v => norm0(v) === "수험번호"));
+      if (hi < 0) throw new Error("'수험번호' 머리글을 찾지 못했습니다. 원생 마스터 다운 엑셀인지 확인해 주세요.");
+      const head = all[hi].map(norm0);
+      const col = name => head.indexOf(name);   // 같은 이름이 여러 개면 첫 번째 (과목 열 뒤의 '그룹명'과 구분됨)
+      const C = { id: col("학번"), exam: col("수험번호"), name: col("성명"), ban: col("반"), group: col("그룹"), state: col("상태") };
+      if (C.id < 0) throw new Error("'학번' 머리글을 찾지 못했습니다.");
+      const subjCol = Object.fromEntries(SLOTS.map(s => [s, col(norm0(s))]));
+      const clean = v => norm0(v).replace(/\.0$/, "");
+      const skip = { state: 0, noId: 0, noGroup: 0, dup: 0 }, seen = new Set(), list = [];
+      all.slice(hi + 1).filter(r => r.some(v => String(v).trim())).forEach(r => {
+        if (C.state >= 0 && String(r[C.state]).trim() && String(r[C.state]).trim() !== "재원") return skip.state++;
+        const studentId = clean(r[C.id]), examNo = clean(r[C.exam]);
+        if (!/^[0-9A-Za-z-]+$/.test(studentId) || !/^[0-9A-Za-z-]+$/.test(examNo)) return skip.noId++;
+        const group = (String(C.group >= 0 ? r[C.group] : "").toUpperCase().match(/[AB]/) || [""])[0];
+        if (!group) return skip.noGroup++;
+        if (seen.has(studentId)) return skip.dup++;
         seen.add(studentId);
         const current = {};
-        SLOTS.forEach((s, j) => { const v = String(r[STU_BASE.length + j] ?? "").trim(); if (v) current[s] = v; });
-        return { studentId, examNo, name: String(r[2]).trim(), ban: String(r[3]).trim(), group, current };
+        SLOTS.forEach(s => { const i = subjCol[s]; const v = i >= 0 ? String(r[i] ?? "").trim() : ""; if (v) current[s] = v; });
+        list.push({ studentId, examNo, name: C.name >= 0 ? String(r[C.name]).trim() : "", ban: C.ban >= 0 ? String(r[C.ban]).trim() : "", group, current });
       });
-      if (!list.length) throw new Error("학생이 한 명도 없습니다.");
-      if (bad.length) throw new Error(bad.slice(0, 5).join(" / ") + (bad.length > 5 ? ` 외 ${bad.length - 5}건` : ""));
-      // 현재 수업 이름이 수업 목록에 없는 경우 알려 주기 (올리기는 가능)
+      if (!list.length) throw new Error(`올릴 학생이 없습니다. (학번·수험번호 없음 ${skip.noId}명, 그룹 없음 ${skip.noGroup}명, 재원 아님 ${skip.state}명)`);
+      const missCols = SLOTS.filter(s => subjCol[s] < 0);
       const miss = new Set();
       list.forEach(x => Object.entries(x.current).forEach(([s, t]) => {
-        const tt = t.replace(/\s/g, "");
-        if (A.courses.length && !A.courses.some(c => c.slot === s && c.group === x.group && tt.includes(String(c.teacher).replace(/\s/g, "")))) miss.add(`${x.group}그룹 ${STU_SLOT_NAME[s]} '${t}'`);
+        const tt = norm0(t);
+        if (A.courses.length && !A.courses.some(c => c.slot === s && c.group === x.group && tt.includes(norm0(c.teacher)))) miss.add(`${x.group}그룹 ${s} '${t}'`);
       }));
-      const warn = miss.size ? `\n\n수업 목록에 없는 현재 수업이 ${miss.size}건 있습니다 (예: ${[...miss].slice(0, 3).join(", ")}). 이 학생들은 해당 과목의 현재 수업이 표시되지 않습니다.` : "";
-      if (!confirm(`학생 ${list.length}명으로 명단을 새로 올립니다. 명단에 없는 학생은 들어올 수 없게 됩니다. 진행할까요?${warn}`)) return;
+      const lines = [`학생 ${list.length}명으로 명단을 새로 올립니다. 명단에 없는 학생은 들어올 수 없게 됩니다.`];
+      const sk = [skip.noId && `학번·수험번호 없음 ${skip.noId}명`, skip.noGroup && `그룹 없음 ${skip.noGroup}명`, skip.state && `재원 아님 ${skip.state}명`, skip.dup && `학번 중복 ${skip.dup}명`].filter(Boolean);
+      if (sk.length) lines.push(`제외: ${sk.join(", ")}`);
+      if (missCols.length) lines.push(`엑셀에 없는 과목 열: ${missCols.join(", ")}`);
+      if (miss.size) lines.push(`수업 목록에 없는 현재 수업 ${miss.size}건 (예: ${[...miss].slice(0, 3).join(", ")})`);
+      if (!confirm(lines.join("\n\n") + "\n\n진행할까요?")) return;
       await DB.saveStudents(list);
       A.stuMeta = await DB.getStudentMeta(); renderAdmin();
-      alert("학생 명단을 올렸습니다.");
+      alert(`학생 명단 ${list.length}명을 올렸습니다.`);
     } catch (x) { err.textContent = x.message; }
   };
 }
