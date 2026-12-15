@@ -252,8 +252,15 @@ th{background:#fafafa;font-weight:700;color:var(--sub)}
 /* ───────── 설정 ─────────
    FIREBASE_CONFIG를 비워 두면 예시 데이터로 동작하는 데모 모드입니다.
    관리자 화면: 주소 끝에 #admin                                        */
-const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "", appId: "" };
-const ADMIN_PIN = "0000";   // 임시. 실제 운영 전 Firebase 로그인으로 교체
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC9uLoCFoHScGI3vwrko5CHV-wiEBGzgr4",
+  authDomain: "classchange-c2ccd.firebaseapp.com",
+  projectId: "classchange-c2ccd",
+  storageBucket: "classchange-c2ccd.firebasestorage.app",
+  messagingSenderId: "74879734274",
+  appId: "1:74879734274:web:427b300dbf44ddeaf68d1b"
+};
+const ADMIN_PIN = "0000";   // 예시(데모) 화면에서만 쓰는 관리자 비밀번호. 실제 연결 시에는 Firebase 이메일 계정으로 로그인
 const LOGIN_KEY = "cc_login";   // 태블릿(브라우저)에 로그인 기억하는 저장 이름
 const SLOTS = ["국어1", "국어2", "국어3", "수학1", "수학2", "수학3", "영어", "통합과학1", "통합과학2", "통합사회1", "통합사회2"];
 const VIDEO_MAX = 4;
@@ -369,72 +376,171 @@ function computeAssign(a, slot, courses) {
   return { app: { ...a, choices, waits, video, updatedAt: Date.now() }, deltas, oldId };
 }
 
-/* ───────── 데이터: Firebase ─────────
-   읽기·쓰기를 줄이려고 문서를 몇 개로 모읍니다.
-   cc_catalog/current  수업 목록 전체 (엑셀 업로드로 갱신, 학생은 들어올 때 1번만 읽음)
-   cc_counts/current   수업별 인원·대기 인원 (관리자만 실시간으로 봄)
-   cc_status/current   마감된 수업 목록 (학생 화면이 실시간으로 봄, 마감·해제될 때만 바뀜)
-   cc_requests/{id}    학생이 누를 때마다 1건 쓰는 요청. 서버(Cloud Functions)가 도착 순서대로 처리
-   cc_applications/{학번} 학생별 신청 결과 */
+/* ───────── 데이터: Firebase (무료 요금제, 서버 함수 없음) ─────────
+   cc_settings/current            기간·안내 (관리자만 수정)
+   cc_catalog/current             수업 목록 전체 (엑셀 업로드, 학생은 들어올 때 1번 읽음)
+   cc_status/current              마감된 수업 { full: { 수업id: true } } (학생은 들어올 때·탭 바꿀 때·누른 뒤 읽음)
+   cc_courses/{수업id}             수업별 인원 { count, waitCount, waitActive }
+   cc_students/{학번_수험번호}      학생 정보 (동기화 스크립트가 올림. 학번과 수험번호를 둘 다 알아야 열림)
+   cc_applications/{학번_수험번호}  학생별 신청 결과
+   cc_admins/{관리자 이메일}        관리자 목록 (콘솔에서 직접 추가)
+   권한은 firestore.rules(보안 규칙)에서 막습니다. */
 async function makeFirebaseDB() {
   const V = "10.12.2";
   const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
   const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
-  const FN = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-functions.js`);
+  const AU = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
   const fbApp = initializeApp(FIREBASE_CONFIG);
-  const db = F.getFirestore(fbApp);
-  const fns = FN.getFunctions(fbApp, "asia-northeast3");
-  const call = async (name, data) => {
-    try { return (await FN.httpsCallable(fns, name)(data)).data; }
-    catch (e) { throw new Error(e.message || "서버에 연결하지 못했습니다."); }
-  };
-  let token = "";
+  const db = F.getFirestore(fbApp), auth = AU.getAuth(fbApp);
   const ref = (c, id) => F.doc(db, c, id);
   const one = async (c, id) => { const s = await F.getDoc(ref(c, id)); return s.exists() ? s.data() : null; };
   let catalog = null;
-  const getCatalog = async (fresh) => (!catalog || fresh) ? (catalog = (await one("cc_catalog", "current"))?.courses || []) : catalog;
-  const merge = (cat, counts = {}) => cat.map(c => ({ ...c, count: 0, waitCount: 0, waitActive: 0, ...(counts[c.id] || {}) }));
-  // 요청을 쓰고 서버 처리 결과를 기다림 (자기 요청 문서 1개만 구독)
-  const request = (body) => new Promise(async (res, rej) => {
-    const r = F.doc(F.collection(db, "cc_requests"));
-    let un = () => {};
-    const timer = setTimeout(() => { un(); rej(new Error("처리가 늦어지고 있습니다. 잠시 후 새로고침해서 결과를 확인해 주세요.")); }, 30000);
-    try {
-      await F.setDoc(r, { ...body, status: "pending", at: F.serverTimestamp() });
-      un = F.onSnapshot(r, s => {
-        const d = s.data(); if (!d || d.status === "pending") return;
-        clearTimeout(timer); un();
-        d.status === "done" ? res(d.app || null) : rej(Object.assign(new Error(d.message || "처리하지 못했습니다."), { code: d.code, courseId: d.courseId }));
-      });
-    } catch (e) { clearTimeout(timer); rej(e); }
-  });
+  const getCatalog = async fresh => (!catalog || fresh) ? (catalog = (await one("cc_catalog", "current"))?.courses || []) : catalog;
+  const zero = c => ({ ...c, count: 0, waitCount: 0, waitActive: 0 });
+
+  // 동시에 몰려서 저장이 밀리면 잠깐 쉬었다가 자동으로 다시 시도
+  const RETRY = ["aborted", "failed-precondition", "unavailable", "resource-exhausted", "deadline-exceeded"];
+  const friendly = e => {
+    if (e.code === "permission-denied") return Object.assign(new Error("지금은 신청 시간이 아니거나 저장할 수 없습니다. 새로고침 후 다시 시도해 주세요."), { code: e.code });
+    if (e.code && !/[가-힣]/.test(e.message || "")) return Object.assign(new Error("처리하지 못했습니다. 다시 눌러 주세요."), { code: e.code });
+    return e;
+  };
+  async function retry(fn) {
+    for (let i = 0; ; i++) {
+      try { return await fn(); }
+      catch (e) {
+        if (i >= 5 || !RETRY.includes(e.code)) throw friendly(e);
+        await new Promise(r => setTimeout(r, 150 + Math.random() * 500 * (i + 1)));
+      }
+    }
+  }
+  // 트랜잭션 안에서 인원 반영 + 마감 상태가 바뀐 수업만 cc_status에 반영
+  function applyTx(tx, courses, deltas) {
+    const flip = {};
+    for (const [id, dv] of Object.entries(deltas)) {
+      const c = courses[id];
+      if (!c || (!dv.count && !dv.waitCount && !dv.waitActive)) continue;
+      const n = { count: Math.max(0, c.count + dv.count), waitCount: c.waitCount + dv.waitCount, waitActive: Math.max(0, c.waitActive + dv.waitActive) };
+      tx.update(ref("cc_courses", id), n);
+      const was = c.count >= (c.capacity || 0), now = n.count >= (c.capacity || 0);
+      if (was !== now) flip[`full.${id}`] = now ? true : F.deleteField();
+    }
+    if (Object.keys(flip).length) tx.update(ref("cc_status", "current"), flip);
+  }
+  async function readCourses(tx, ids) {
+    const byId = Object.fromEntries((await getCatalog()).map(c => [c.id, c])), out = {};
+    for (const id of ids) {
+      if (!byId[id]) continue;
+      const s = await tx.get(ref("cc_courses", id));
+      out[id] = { ...zero(byId[id]), ...(s.exists() ? s.data() : {}) };
+    }
+    return out;
+  }
+
   return {
     demo: false,
     async getSettings() { return (await one("cc_settings", "current")) || {}; },
-    async saveSettings(v) { await F.setDoc(ref("cc_settings", "current"), v, { merge: true }); },
-    // 학번+수험번호 확인은 서버에서 (학생 정보 문서는 학생이 직접 읽을 수 없음)
-    async login(id, exam) { const r = await call("login", { id, exam }); token = r.token; return r; },
-    async resume(t) { const r = await call("me", { token: t }); token = t; return r; },
-    logout() { token = ""; },
-    async getCourses() { const [cat, cnt] = await Promise.all([getCatalog(), one("cc_counts", "current")]); return merge(cat, cnt?.counts); },
-    async getCounts() { return (await one("cc_counts", "current"))?.counts || {}; },
-    watchFull: cb => F.onSnapshot(ref("cc_status", "current"), s => cb(s.data()?.full || {})),
-    watchCounts: cb => F.onSnapshot(ref("cc_counts", "current"), async s => cb(merge(await getCatalog(), s.data()?.counts))),
+    async saveSettings(v) {
+      const ts = k => v[k] ? F.Timestamp.fromDate(new Date(v[k])) : null;
+      await F.setDoc(ref("cc_settings", "current"), { ...v, mainStartTs: ts("mainStart"), mainEndTs: ts("mainEnd"), crossStartTs: ts("crossStart"), crossEndTs: ts("crossEnd") }, { merge: true });
+    },
+    // 학생 로그인: 학번_수험번호 문서가 있으면 통과 (보안 규칙에서 목록 조회는 막혀 있음)
+    async login(id, exam) {
+      id = String(id).trim(); exam = String(exam).trim();
+      if (!/^[0-9A-Za-z-]+$/.test(id) || !/^[0-9A-Za-z-]+$/.test(exam)) throw new Error("학번과 수험번호를 확인해 주세요.");
+      const key = `${id}_${exam}`;
+      const d = await one("cc_students", key);
+      if (!d) throw new Error("학번과 수험번호가 맞지 않습니다.");
+      return { student: { ...d, id: String(d.studentId || id), examNo: String(d.examNo || exam), key }, app: await one("cc_applications", key) };
+    },
+    async getCourses(withCounts) {
+      const cat = (await getCatalog(withCounts)).map(zero);
+      if (!withCounts) return cat;
+      const cnt = Object.fromEntries((await F.getDocs(F.collection(db, "cc_courses"))).docs.map(d => [d.id, d.data()]));
+      return cat.map(c => ({ ...c, ...(cnt[c.id] || {}) }));
+    },
+    async getFull() { return (await one("cc_status", "current"))?.full || {}; },
+    async getCounts(ids) {
+      const out = {};
+      await Promise.all(ids.filter(Boolean).map(async id => { out[id] = (await one("cc_courses", id)) || {}; }));
+      return out;
+    },
+    // 관리자: 인원은 실시간 (바뀐 수업만 다시 읽음)
+    watchCounts: cb => F.onSnapshot(F.collection(db, "cc_courses"), async q => {
+      const cnt = Object.fromEntries(q.docs.map(d => [d.id, d.data()]));
+      cb((await getCatalog()).map(c => ({ ...zero(c), ...(cnt[c.id] || {}) })));
+    }),
     async saveCatalog(list) {
-      // 업로드 = 새 회차 시작: 수업 목록, 인원(현재 인원으로), 마감 상태를 한 번에 새로 씀
-      const counts = {}, full = {};
-      list.forEach(c => { counts[c.id] = { count: c.count || 0, waitCount: 0, waitActive: 0 }; if ((c.count || 0) >= (c.capacity || 0)) full[c.id] = true; });
-      const b = F.writeBatch(db);
-      b.set(ref("cc_catalog", "current"), { courses: list.map(({ count, waitCount, waitActive, ...c }) => c), at: F.serverTimestamp() });
-      b.set(ref("cc_counts", "current"), { counts });
-      b.set(ref("cc_status", "current"), { full });
-      await b.commit();
+      // 업로드 = 새 회차 시작: 수업 목록·인원·마감 상태를 새로 씀, 목록에서 빠진 수업은 지움
+      const old = (await F.getDocs(F.collection(db, "cc_courses"))).docs.map(d => d.id);
+      const ops = [];
+      const full = {};
+      list.forEach(c => {
+        ops.push(b => b.set(ref("cc_courses", c.id), { count: c.count || 0, waitCount: 0, waitActive: 0 }));
+        if ((c.count || 0) >= (c.capacity || 0)) full[c.id] = true;
+      });
+      old.filter(id => !list.some(c => c.id === id)).forEach(id => ops.push(b => b.delete(ref("cc_courses", id))));
+      ops.push(b => b.set(ref("cc_catalog", "current"), { courses: list.map(({ count, waitCount, waitActive, ...c }) => c), at: F.serverTimestamp() }));
+      ops.push(b => b.set(ref("cc_status", "current"), { full }));
+      for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); await b.commit(); }
       catalog = null;
     },
-    async getApplication(id) { return await one("cc_applications", id); },
-    async listApplications() { return (await F.getDocs(F.collection(db, "cc_applications"))).docs.map(d => d.data()); },
-    submit: (st, picks, video, waits) => request({ type: "submit", token, st: { id: st.id }, picks, video, waits }),
-    assignWait: (studentId, slot) => request({ type: "assign", studentId, slot })
+    // 학생 명단 업로드: 학번_수험번호 문서로 저장, 명단에서 빠진 학생 문서는 지움
+    async saveStudents(list) {
+      const old = (await F.getDocs(F.collection(db, "cc_students"))).docs.map(d => d.id);
+      const keys = new Set(list.map(x => `${x.studentId}_${x.examNo}`));
+      const ops = list.map(x => b => b.set(ref("cc_students", `${x.studentId}_${x.examNo}`), x));
+      old.filter(k => !keys.has(k)).forEach(k => ops.push(b => b.delete(ref("cc_students", k))));
+      ops.push(b => b.set(ref("cc_meta", "students"), { count: list.length, a: list.filter(x => x.group === "A").length, b: list.filter(x => x.group === "B").length, at: F.serverTimestamp() }));
+      for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); await b.commit(); }
+    },
+    async getStudentMeta() { const d = await one("cc_meta", "students"); return d ? { ...d, at: d.at?.toDate?.() || null } : null; },
+    async clearApplications() {
+      const docs = (await F.getDocs(F.collection(db, "cc_applications"))).docs;
+      for (let i = 0; i < docs.length; i += 400) { const b = F.writeBatch(db); docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      return docs.length;
+    },
+    async listApplications() { return (await F.getDocs(F.collection(db, "cc_applications"))).docs.map(d => ({ key: d.id, ...d.data() })); },
+    submit(st, picks, video, waits) {
+      return retry(() => F.runTransaction(db, async tx => {
+        const aRef = ref("cc_applications", st.key);
+        const aSnap = await tx.get(aRef);
+        const prev = aSnap.exists() ? aSnap.data() : null;
+        const ids = new Set([...Object.values(picks), ...Object.values(waits || {}), ...Object.values(st.curIds || {})].filter(Boolean));
+        Object.values(prev?.choices || {}).forEach(c => ids.add(c.courseId));
+        Object.values(prev?.waits || {}).forEach(w => ids.add(w.courseId));
+        const courses = await readCourses(tx, ids);
+        const { app: a, deltas } = computeSubmit(st, prev, picks, courses, video, waits);
+        applyTx(tx, courses, deltas);
+        const out = { ...a, key: st.key, examNo: st.examNo || "" };
+        tx.set(aRef, out);
+        return out;
+      }));
+    },
+    assignWait(key, slot) {
+      return retry(() => F.runTransaction(db, async tx => {
+        const aRef = ref("cc_applications", key);
+        const aSnap = await tx.get(aRef);
+        if (!aSnap.exists()) throw new Error("신청 기록이 없습니다.");
+        const a = aSnap.data(), w = a.waits?.[slot];
+        const courses = await readCourses(tx, [w?.courseId, a.choices?.[slot]?.courseId, a.curIds?.[slot]].filter(Boolean));
+        const { app: na, deltas } = computeAssign(a, slot, courses);
+        applyTx(tx, courses, deltas);
+        tx.set(aRef, na);
+      }));
+    },
+    // 관리자 로그인 (Firebase 이메일 계정 + cc_admins 목록에 있는 이메일만)
+    async adminCheck() {
+      await auth.authStateReady();
+      const u = auth.currentUser; if (!u) return false;
+      try { return (await F.getDoc(ref("cc_admins", u.email))).exists(); } catch (e) { return false; }
+    },
+    async adminLogin(email, pw) {
+      try { await AU.signInWithEmailAndPassword(auth, email, pw); }
+      catch (e) { throw new Error("이메일 또는 비밀번호가 맞지 않습니다."); }
+      if (!await this.adminCheck()) { await AU.signOut(auth); throw new Error("관리자로 등록된 계정이 아닙니다."); }
+    },
+    adminLogout: () => AU.signOut(auth)
   };
 }
 
@@ -479,6 +585,7 @@ function makeDemoDB() {
     "26002": { name: "이서연", ban: "3반", group: "B", examNo: "12340002", current: cur("B") }
   };
   const apps = {};
+  let meta = null;
   const clone = o => JSON.parse(JSON.stringify(o));
   const subs = new Set(), fullSubs = new Set();
   // 마감 상태는 바뀐 경우에만 알림 (실제 Firebase와 같은 동작)
@@ -495,17 +602,20 @@ function makeDemoDB() {
     login: async (id, exam) => {
       const st = students[id];
       if (!st || st.examNo !== exam) throw new Error("학번과 수험번호가 맞지 않습니다.");
-      return { token: "demo-" + id, student: { id, ...clone(st) }, app: apps[id] ? clone(apps[id]) : null };
+      return { student: { id, key: `${id}_${exam}`, ...clone(st) }, app: apps[id] ? clone(apps[id]) : null };
     },
-    resume: async t => {
-      const id = String(t).replace("demo-", "");
-      if (!students[id]) throw new Error("다시 로그인해 주세요.");
-      return { student: { id, ...clone(students[id]) }, app: apps[id] ? clone(apps[id]) : null };
+    getFull: async () => Object.fromEntries(courses.filter(c => (c.count || 0) >= (c.capacity || 0)).map(c => [c.id, true])),
+    saveStudents: async list => {
+      Object.keys(students).forEach(k => delete students[k]);
+      list.forEach(x => { students[x.studentId] = { ...x }; });
+      meta = { count: list.length, a: list.filter(x => x.group === "A").length, b: list.filter(x => x.group === "B").length, at: new Date() };
     },
-    logout() {},
+    getStudentMeta: async () => meta,
+    clearApplications: async () => { const n = Object.keys(apps).length; Object.keys(apps).forEach(k => delete apps[k]); return n; },
+    adminCheck: async () => false,
+    adminLogout() {},
     getCourses: async () => clone(courses),
     getCounts: async () => Object.fromEntries(courses.map(c => [c.id, { count: c.count || 0, waitCount: c.waitCount || 0, waitActive: c.waitActive || 0 }])),
-    watchFull: cb => { const f = () => cb(Object.fromEntries(courses.filter(c => (c.count || 0) >= (c.capacity || 0)).map(c => [c.id, true]))); fullSubs.add(f); f(); return () => fullSubs.delete(f); },
     watchCounts: cb => { subs.add(cb); return () => subs.delete(cb); },
     saveCatalog: async list => { courses = clone(list).map(c => ({ ...c, waitCount: 0, waitActive: 0 })); notify(); },
     getApplication: async id => apps[id] ? clone(apps[id]) : null,
@@ -548,9 +658,10 @@ const loadLogin = () => { try { return JSON.parse(localStorage.getItem(LOGIN_KEY
 const saveLogin = v => { try { v ? localStorage.setItem(LOGIN_KEY, JSON.stringify(v)) : localStorage.removeItem(LOGIN_KEY); } catch (e) {} };
 async function enter(r) {
   S.student = r.student; S.app = r.app || null;
-  S.courses = await DB.getCourses();
+  [S.courses, S.full] = await Promise.all([DB.getCourses(), DB.getFull()]);
   syncFromApp();
 }
+const refreshFull = async () => { try { S.full = await DB.getFull(); } catch (e) {} };
 
 async function startStudent() {
   document.body.className = "";
@@ -558,15 +669,11 @@ async function startStudent() {
   if (!S.student) {
     const saved = loadLogin();
     if (URL_ID && URL_EXAM) {
-      // 주소에 학번·수험번호가 다 있으면 바로 로그인 (기억된 학생과 같으면 기억된 것으로)
-      if (saved?.token && saved.id === URL_ID && saved.exam === URL_EXAM) {
-        try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
-      }
-      if (!S.student) {
-        try { await doLogin(URL_ID, URL_EXAM); } catch (e) { loginErr = e.message; }
-      }
-    } else if (saved?.token) {
-      try { await enter(await DB.resume(saved.token)); } catch (e) { saveLogin(null); }
+      // 주소에 학번·수험번호가 다 있으면 바로 로그인
+      try { await doLogin(URL_ID, URL_EXAM); } catch (e) { loginErr = e.message; }
+    } else if (saved?.id && saved?.exam) {
+      // 이 태블릿에 기억된 학생으로 바로 로그인
+      try { await doLogin(saved.id, saved.exam); } catch (e) { saveLogin(null); }
     }
   }
   S.student ? renderForm() : renderLogin();
@@ -574,7 +681,7 @@ async function startStudent() {
 let loginErr = "";
 async function doLogin(id, exam) {
   const r = await DB.login(id, exam);
-  saveLogin({ id: r.student.id, exam: r.student.examNo || "", token: r.token });
+  saveLogin({ id: r.student.id, exam: r.student.examNo || exam });
   await enter(r);
 }
 
@@ -731,7 +838,6 @@ function vinfoHtml() {
 function renderForm() {
   const st = S.student, ws = windowState(S.settings), dis = !ws.open;
   S.lastState = ws.open + "|" + !!ws.cross;
-  if (!S.unwatch) S.unwatch = DB.watchFull(full => { S.full = full; if (!S.busy) repaint(); });
   document.body.className = "wide";
   app.innerHTML = `
   <header class="band compact"><div class="wrap">
@@ -768,11 +874,12 @@ function renderForm() {
   $("#tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-t]"); if (!b) return;
     S.tab = b.dataset.t; repaint(); window.scrollTo({ top: 0 });
+    refreshFull().then(() => { if (!S.busy) repaint(); });   // 탭을 바꿀 때 마감 상태 새로 확인
   });
   $("#out").onclick = async () => {
     if (!await dlg("로그아웃하시겠습니까?", "다음에 들어올 때 학번과 수험번호를 다시 입력해야 합니다.", "로그아웃", "취소")) return;
-    S.unwatch?.(); S.unwatch = null; S.student = null; S.app = null;
-    saveLogin(null); DB.logout(); renderLogin();
+    S.student = null; S.app = null;
+    saveLogin(null); renderLogin();
   };
   $("#picks").addEventListener("change", e => {
     const t = e.target;
@@ -853,7 +960,7 @@ function askChange(slot, val) {
 /* 같은 과목에 이미 대기 중일 때 확인 */
 const askWaitChange = async (w, newId) => {
   let counts = {};
-  try { counts = await DB.getCounts(); } catch (e) {}
+  try { counts = await DB.getCounts([w.courseId, newId]); } catch (e) {}
   const waitersOf = id => counts[id]?.waitActive || 0;
   const nc = S.courses.find(c => c.id === newId);
   const info = `<span class="wcmp"><span>현재 대기 <b>${esc(w.teacher)} 선생님</b><br>내 순번 ${w.waitNo}번 · 대기 ${waitersOf(w.courseId)}명</span>`
@@ -914,8 +1021,8 @@ async function commit(slot, kind, apply) {
         notice = ["마감되어 대기 신청되었습니다.", `${esc(w.teacher)} 선생님 수업 대기 ${w.waitNo}번<br>${WAIT_NOTE}`];
       } catch (e2) { syncFromApp(); toast(e2.message || "처리하지 못했습니다. 다시 눌러 주세요.", true); }
     } else toast(err.message || "처리하지 못했습니다. 다시 눌러 주세요.", true);
-    if (err.code === "FULL" && S.full) S.full = { ...S.full, [err.courseId]: true };   // 바로 '마감'과 '대기 신청'이 보이게
   }
+  await refreshFull();   // 누른 뒤 마감 상태 새로 확인
   S.busy = null; repaint();
   if (failId) {
     const el = document.querySelector(`#picks [data-id="${failId}"]`);
@@ -992,7 +1099,7 @@ function adminWatch() {
   });
 }
 async function adminLoad() {
-  [A.courses, A.apps, A.settings] = await Promise.all([DB.getCourses(), DB.listApplications(), DB.getSettings()]);
+  [A.courses, A.apps, A.settings, A.stuMeta] = await Promise.all([DB.getCourses(true), DB.listApplications(), DB.getSettings(), DB.getStudentMeta().catch(() => null)]);
   A.apps = A.apps.filter(a => Object.keys(a.choices || {}).length || Object.keys(a.video || {}).length || Object.keys(a.waits || {}).length).sort((a, b) => String(a.studentId).localeCompare(String(b.studentId)));
 }
 function tally() {
@@ -1010,17 +1117,24 @@ function tally() {
 
 async function startAdmin() {
   document.body.className = "admin";
+  if (!A.ok && !DB.demo && await DB.adminCheck()) A.ok = true;
   if (!A.ok) {
     app.innerHTML = `
     <header class="band"><div class="wrap"><p class="org">관리자</p><h1>수업 변경 신청 관리</h1></div></header>
     <main class="wrap"><form id="pin" class="card" style="max-width:380px">
-      <label class="field">관리자 비밀번호<input type="password" name="pin" autocomplete="off"></label>
+      ${DB.demo ? `<label class="field">관리자 비밀번호<input type="password" name="pin" autocomplete="off"></label>`
+        : `<label class="field">관리자 이메일<input type="text" name="email" autocomplete="username"></label>
+           <label class="field">비밀번호<input type="password" name="pw" autocomplete="current-password"></label>`}
       <button class="btn primary block">들어가기</button><p class="err" id="err"></p>
       ${DB.demo ? `<p class="small">예시 비밀번호는 ${ADMIN_PIN}입니다.</p>` : ""}
     </form></main>`;
     $("#pin").onsubmit = async e => {
       e.preventDefault();
-      if (e.target.pin.value !== ADMIN_PIN) return $("#err").textContent = "비밀번호가 맞지 않습니다.";
+      const f = e.target;
+      try {
+        if (DB.demo) { if (f.pin.value !== ADMIN_PIN) throw new Error("비밀번호가 맞지 않습니다."); }
+        else await DB.adminLogin(f.email.value.trim(), f.pw.value);
+      } catch (err) { return $("#err").textContent = err.message; }
       A.ok = true; await adminLoad(); renderAdmin(); adminWatch();
     };
     return;
@@ -1029,7 +1143,7 @@ async function startAdmin() {
 }
 
 function renderAdmin() {
-  const tabs = [["stat", "신청 현황"], ["list", "신청자 명단"], ["wait", "대기 배정"], ["course", "수업 목록 업로드"], ["set", "기간·안내 설정"]];
+  const tabs = [["stat", "신청 현황"], ["list", "신청자 명단"], ["wait", "대기 배정"], ["course", "수업 목록 업로드"], ["stu", "학생 명단 업로드"], ["set", "기간·안내 설정"]];
   app.innerHTML = `
   <header class="band"><div class="wrap"><p class="org">관리자</p><h1>${esc(A.settings.title || "수업 변경 신청")}</h1>${periodHtml(A.settings)}</div></header>
   <main class="wrap">
@@ -1039,12 +1153,12 @@ function renderAdmin() {
       <button class="btn" id="reload">새로고침</button>
       <button class="btn primary" id="xlsx">엑셀 다운로드</button>
     </div>
-    <div id="pane">${{ stat: statPane, list: listPane, wait: waitPane, course: coursePane, set: setPane }[A.tab]()}</div>
+    <div id="pane">${{ stat: statPane, list: listPane, wait: waitPane, course: coursePane, stu: stuPane, set: setPane }[A.tab]()}</div>
   </main>`;
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); });
   $("#reload").onclick = async () => { await adminLoad(); renderAdmin(); };
   $("#xlsx").onclick = exportXlsx;
-  ({ list: bindList, wait: bindWait, course: bindCourse, set: bindSet }[A.tab] || (() => {}))();
+  ({ list: bindList, wait: bindWait, course: bindCourse, stu: bindStu, set: bindSet }[A.tab] || (() => {}))();
 }
 
 function waitPane() {
@@ -1060,7 +1174,7 @@ function waitPane() {
     <div class="scroll"><table><thead><tr><th>대기</th><th>학번</th><th>이름</th><th>반</th><th>지금 듣는 수업</th><th></th></tr></thead><tbody>
     ${list.map(({ a, slot, w }) => `<tr><td>${w.waitNo}번</td><td>${esc(a.studentId)}</td><td>${esc(a.name)}</td><td>${esc(a.ban)}</td>
       <td>${esc(a.choices?.[slot]?.status === "confirmed" ? a.choices[slot].teacher + " (변경)" : "현재 수업")}</td>
-      <td><button class="btn small primary" data-assign="${esc(a.studentId)}" data-slot="${slot}">배정</button></td></tr>`).join("")}
+      <td><button class="btn small primary" data-assign="${esc(a.key || a.studentId)}" data-sid="${esc(a.studentId)}" data-slot="${slot}">배정</button></td></tr>`).join("")}
     </tbody></table></div>`;
   }).join("");
 }
@@ -1068,7 +1182,7 @@ function bindWait() {
   $("#pane").onclick = async e => {
     const b = e.target.closest("[data-assign]"); if (!b) return;
     const tr = b.closest("tr");
-    if (!confirm(`${tr.children[2].textContent}(${b.dataset.assign}) 학생을 대기 수업으로 배정할까요?`)) return;
+    if (!confirm(`${tr.children[2].textContent}(${b.dataset.sid}) 학생을 대기 수업으로 배정할까요?`)) return;
     b.disabled = true;
     try { await DB.assignWait(b.dataset.assign, b.dataset.slot); } catch (err) { alert(err.message); }
     await adminLoad(); renderAdmin();
@@ -1114,10 +1228,11 @@ function coursePane() {
   const sorted = A.courses.slice().sort((a, b) => (a.group || "").localeCompare(b.group || "") || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || byGT(a, b));
   return `<div class="card" style="max-width:820px">
     <p style="margin:0 0 10px"><b>신청 전에 수업 목록을 엑셀로 올려 주세요.</b></p>
-    <p class="small" style="margin:0 0 12px">올리면 수업 목록과 현재 인원이 새로 설정되고, 이전 회차의 인원·대기·마감 상태는 지워집니다. 학생 신청 기록은 '신청자 명단'에 그대로 남습니다.<br>
+    <p class="small" style="margin:0 0 12px">올리면 수업 목록과 현재 인원이 새로 설정되고, 이전 회차의 인원·대기·마감 상태는 지워집니다. 새 회차를 시작할 때는 지난 회차 신청자 명단을 엑셀로 내려받은 뒤 '신청 기록 초기화'도 눌러 주세요.<br>
     열 순서: ${COURSE_HEAD.join(" · ")} / 구분은 ${SLOTS.join(", ")} 중 하나, LIVE·영상가능은 O 또는 X</p>
     <button class="btn" id="tpl">양식 내려받기 (현재 목록)</button>
     <label class="btn primary" style="display:inline-block">엑셀 올리기<input type="file" id="up" accept=".xlsx,.xls,.csv" hidden></label>
+    <button class="btn danger" id="clr" style="float:right">신청 기록 초기화</button>
     <p class="err" id="uperr"></p>
   </div>
   <div class="scroll"><table><thead><tr>${COURSE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr></thead>
@@ -1135,6 +1250,12 @@ async function loadXLSX() {
   return window.XLSX;
 }
 function bindCourse() {
+  $("#clr").onclick = async () => {
+    if (!confirm("모든 학생의 신청 기록(수업 변경·대기·영상)을 지웁니다. 되돌릴 수 없습니다. 지난 회차 명단을 엑셀로 받아 두셨나요?")) return;
+    if (prompt("진행하려면 '초기화'라고 입력해 주세요.") !== "초기화") return;
+    try { const n = await DB.clearApplications(); await adminLoad(); renderAdmin(); alert(`신청 기록 ${n}건을 지웠습니다.`); }
+    catch (x) { alert(x.message || "지우지 못했습니다."); }
+  };
   $("#tpl").onclick = async () => {
     const X = await loadXLSX(), wb = X.utils.book_new();
     const rows = A.courses.map(c => [c.group, c.slot, c.subject, c.teacher, c.live ? "O" : "X", c.video === false ? "X" : "O", c.capacity || 0, c.count || 0]);
@@ -1166,6 +1287,67 @@ function bindCourse() {
       await DB.saveCatalog(list);
       await adminLoad(); renderAdmin();
       alert("수업 목록을 올렸습니다.");
+    } catch (x) { err.textContent = x.message; }
+  };
+}
+
+/* 학생 명단 업로드 */
+const STU_BASE = ["학번", "수험번호", "이름", "반", "그룹"];
+const STU_HEAD = () => [...STU_BASE, ...SLOTS.map(s => STU_SLOT_NAME[s])];
+const STU_SLOT_NAME = { 국어1: "언어와매체", 국어2: "독서", 국어3: "문학", 수학1: "미적분/확통", 수학2: "수학Ⅰ", 수학3: "수학Ⅱ", 영어: "영어",
+  통합과학1: "통합과학1", 통합과학2: "통합과학2", 통합사회1: "통합사회1", 통합사회2: "통합사회2" };
+function stuPane() {
+  const m = A.stuMeta;
+  return `<div class="card" style="max-width:820px">
+    <p style="margin:0 0 10px"><b>학생 명단을 엑셀로 올려 주세요.</b></p>
+    <p class="small" style="margin:0 0 12px">학생은 여기 올린 학번·수험번호로 들어오고, 과목별 칸에 적힌 선생님이 '현재 수업'으로 표시됩니다. 올리면 명단 전체가 새로 바뀌고, 명단에서 빠진 학생은 들어올 수 없게 됩니다. 현재 수업이 바뀌는 회차마다 다시 올려 주세요.<br>
+    열 순서: ${STU_HEAD().join(" · ")}<br>과목 칸에는 '수업 목록 업로드'의 선생님 이름과 같게 적어 주세요. (예: 백환) 그룹은 A 또는 B</p>
+    <button class="btn" id="stpl">양식 내려받기</button>
+    <label class="btn primary" style="display:inline-block">엑셀 올리기<input type="file" id="sup" accept=".xlsx,.xls,.csv" hidden></label>
+    <p class="err" id="superr"></p>
+  </div>
+  <p class="notice">${m ? `현재 올라가 있는 명단: 총 ${m.count}명 (A그룹 ${m.a}명, B그룹 ${m.b}명)${m.at ? `, ${fmt(m.at)} 업로드` : ""}` : "아직 올린 명단이 없습니다."}</p>`;
+}
+function bindStu() {
+  $("#stpl").onclick = async () => {
+    const X = await loadXLSX(), wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([STU_HEAD(), ["2580", "12345678", "홍길동", "1반", "A", "윤권혁", "류재민"]]), "학생명단");
+    X.writeFile(wb, `${stamp()}_학생명단_양식.xlsx`);
+  };
+  $("#sup").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const err = $("#superr"); err.textContent = "";
+    try {
+      const X = await loadXLSX();
+      const wb = X.read(await f.arrayBuffer());
+      const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false }).slice(1).filter(r => r.some(v => String(v).trim()));
+      const clean = v => String(v ?? "").trim().replace(/\s/g, "").replace(/\.0$/, "");
+      const bad = [], seen = new Set();
+      const list = rows.map((r, i) => {
+        const studentId = clean(r[0]), examNo = clean(r[1]);
+        const group = (String(r[4]).toUpperCase().match(/[AB]/) || [""])[0];
+        if (!studentId || !examNo) bad.push(`${i + 2}행: 학번·수험번호가 비어 있습니다.`);
+        else if (!/^[0-9A-Za-z-]+$/.test(studentId) || !/^[0-9A-Za-z-]+$/.test(examNo)) bad.push(`${i + 2}행: 학번·수험번호는 숫자(영문)만 넣어 주세요.`);
+        if (!group) bad.push(`${i + 2}행: 그룹은 A 또는 B여야 합니다.`);
+        if (seen.has(studentId)) bad.push(`${i + 2}행: 학번 ${studentId}가 중복됩니다.`);
+        seen.add(studentId);
+        const current = {};
+        SLOTS.forEach((s, j) => { const v = String(r[STU_BASE.length + j] ?? "").trim(); if (v) current[s] = v; });
+        return { studentId, examNo, name: String(r[2]).trim(), ban: String(r[3]).trim(), group, current };
+      });
+      if (!list.length) throw new Error("학생이 한 명도 없습니다.");
+      if (bad.length) throw new Error(bad.slice(0, 5).join(" / ") + (bad.length > 5 ? ` 외 ${bad.length - 5}건` : ""));
+      // 현재 수업 이름이 수업 목록에 없는 경우 알려 주기 (올리기는 가능)
+      const miss = new Set();
+      list.forEach(x => Object.entries(x.current).forEach(([s, t]) => {
+        const tt = t.replace(/\s/g, "");
+        if (A.courses.length && !A.courses.some(c => c.slot === s && c.group === x.group && tt.includes(String(c.teacher).replace(/\s/g, "")))) miss.add(`${x.group}그룹 ${STU_SLOT_NAME[s]} '${t}'`);
+      }));
+      const warn = miss.size ? `\n\n수업 목록에 없는 현재 수업이 ${miss.size}건 있습니다 (예: ${[...miss].slice(0, 3).join(", ")}). 이 학생들은 해당 과목의 현재 수업이 표시되지 않습니다.` : "";
+      if (!confirm(`학생 ${list.length}명으로 명단을 새로 올립니다. 명단에 없는 학생은 들어올 수 없게 됩니다. 진행할까요?${warn}`)) return;
+      await DB.saveStudents(list);
+      A.stuMeta = await DB.getStudentMeta(); renderAdmin();
+      alert("학생 명단을 올렸습니다.");
     } catch (x) { err.textContent = x.message; }
   };
 }
